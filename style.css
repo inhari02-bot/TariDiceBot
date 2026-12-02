@@ -1,69 +1,214 @@
-* {
-  box-sizing: border-box;
+ce-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-body {
-  margin: 0;
-  padding: 0;
-  font-family: Georgia, serif;
-  background: #171326;
-  color: #f3e8d0;
+.service-arrow {
+    flex: 0 0 auto;
+    color: var(--gold);
+    font-size: 22px;
+    padding: 0 5px;
 }
 
-#app {
-  min-height: 100vh;
-  padding: 40px 20px;
-  background:
-    radial-gradient(ellipse at top, #403052 0%, #171326 65%);
+.secondary-services {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
 }
 
-.header {
-  text-align: center;
-  margin-bottom: 70px;
+.secondary-card {
+    min-width: 0;
+    min-height: 220px;
+    padding: 13px 11px 15px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    text-align: center;
 }
 
-.header h1 {
-  font-size: 36px;
-  letter-spacing: 3px;
-  color: #e8c98b;
-  margin-bottom: 12px;
+.secondary-card .service-art {
+    flex-basis: auto;
+    width: 100%;
+    height: 105px;
+    margin-bottom: 5px;
 }
 
-.header p {
-  color: #b9a9c9;
-  font-size: 15px;
+.secondary-card h3 {
+    font-size: 14px;
+    min-height: 40px;
 }
 
-.main-content {
-  max-width: 600px;
-  margin: 0 auto;
-  text-align: center;
+.secondary-card p {
+    font-size: 11px;
 }
 
-.welcome {
-  padding: 45px 25px;
-  border: 1px solid #8b6b9e;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.04);
-  box-shadow: 0 0 35px rgba(153, 105, 190, 0.12);
+.secondary-card .service-arrow {
+    margin-top: auto;
+    padding-top: 8px;
 }
 
-.welcome h2 {
-  color: #e8c98b;
-  font-size: 27px;
+/* Нижняя подпись */
+
+.footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 35px auto 0;
+    color: #928ca9;
+    font-size: 12px;
+    letter-spacing: .5px;
 }
 
-.welcome p {
-  color: #c9bdd4;
-  line-height: 1.6;
+.footer span {
+    color: var(--gold);
 }
+
+/* Адаптация для телефона */
 
 max-width: 480px {
-  .header h1 {
-    font-size: 27px;
-  }
+    #app {
+        padding: 27px 15px 25px;
+    }
 
-  .welcome {
-    padding: 30px 18px;
-  }
+    .header {
+        margin-bottom: 3px;
+    }
+
+    .header h1 {
+        font-size: 31px;
+        letter-spacing: 2px;
+    }
+
+    .header p {
+        font-size: 12px;
+        letter-spacing: .4px;
+    }
+
+    .header-ornament {
+        margin-top: 14px;
+    }
+
+    .hero-art {
+        width: min(100%, 370px);
+        margin-top: 1px;
+        margin-bottom: -2px;
+    }
+
+    .tarot-cards {
+        max-height: 290px;
+    }
+
+    .welcome {
+        padding: 19px 13px 15px;
+        margin-bottom: 15px;
+    }
+
+    .welcome h2 {
+        font-size: 23px;
+    }
+
+    .main-button {
+        min-height: 56px;
+        margin-bottom: 31px;
+        font-size: 15px;
+    }
+
+    .compatibility {
+        min-height: 112px;
+        padding: 10px 9px;
+    }
+
+    .compatibility-art {
+        flex-basis: 105px;
+        height: 88px;
+    }
+
+    .service-card h3 {
+        font-size: 15px;
+    }
+
+    .compatibility .service-info {
+        padding-left: 5px;
+    }
+
+    .secondary-services {
+        gap: 10px;
+    }
+
+    .secondary-card {
+        min-height: 205px;
+        padding: 10px 8px 12px;
+    }
+
+    .secondary-card .service-art {
+        height: 92px;
+    }
+
+    .secondary-card h3 {
+        font-size: 13px;
+    }
+
+    .footer {
+        margin-top: 28px;
+        font-size: 10px;
+    }
 }
+
+max-width: 350px {
+    #app {
+        padding-left: 11px;
+        padding-right: 11px;
+    }
+
+    .header h1 {
+        font-size: 27px;
+    }
+
+    .compatibility-art {
+        flex-basis: 88px;
+    }
+
+    .service-card h3 {
+        font-size: 13px;
+    }
+
+    .secondary-card h3 {
+        font-size: 12px;
+    }
+}
+
+/* Для тех, кто отключает анимацию в настройках устройства */
+
+prefers-reduced-motion: reduce {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* Более широкие экраны */
+
+min-width: 768px {
+    #app {
+        padding-top: 45px;
+    }
+
+    .hero-art {
+        width: 440px;
+    }
+
+    .welcome {
+        padding: 28px;
+    }
+
+    .secondary-card {
+        min-height: 245px;
+    }
+} overfl
