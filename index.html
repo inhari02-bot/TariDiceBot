@@ -11,9 +11,60 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=ff91bd3">
   <link rel="stylesheet" href="mobile.css?v=288fbe4">
+
+<style>
+#app .spread-deck-edge{position:absolute;left:42%;top:18%;width:15%;height:18%;border-radius:5px;border:1px solid #e2b96c;background:#120d29;box-shadow:-3px 2px #9e713e,-5px 4px #23132c,4px 3px #c19454,0 0 24px #ffc65e50;opacity:0;transition:opacity .25s .9s}
+#app.spread-open .spread-deck-edge{opacity:1}
+@media(max-width:650px){#app .spread-deck-edge{left:39%;top:22.5%;width:21%;height:16%;transform:rotate(6deg)}}
+/* The original home artwork remains unchanged; the spread is a separate visual state. */
+#app .spread-scene {position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .55s ease;overflow:hidden;--spread-art:var(--cosmic-art);background:radial-gradient(ellipse at 50% 29%,#39234d80,transparent 44%),radial-gradient(ellipse at 100% 55%,#36236b88,transparent 45%),radial-gradient(ellipse at 0% 78%,#39205d88,transparent 45%),#080817}
+#app .spread-scene svg{position:absolute;inset:0;width:100%;height:100%}
+#app .spread-layer{position:absolute;inset:0;background:var(--spread-art) center/100% 100% no-repeat}
+#app .spread-frame{clip-path:inset(38.3% 0 34.8% 0)}
+#app .spread-left{clip-path:polygon(27.5% 23%,39.3% 19.4%,43% 31%,42.7% 34%,32.1% 36.4%);transform-origin:35.3% 27.8%}
+#app .spread-right{clip-path:polygon(60.7% 19.5%,72.4% 22.9%,67.7% 36.4%,57.1% 34.1%,57.1% 29%);transform-origin:64.7% 27.8%}
+#app .spread-sun{clip-path:polygon(42.8% 17.8%,57% 17.8%,57.6% 35.9%,42.4% 35.9%);filter:drop-shadow(0 0 5px #e5b469)}
+#app .spread-left,#app .spread-right{transition:transform 1.15s cubic-bezier(.42,0,.22,1),opacity .25s 1s}
+#app .spread-form{display:none}
+#app .spread-back{display:none}
+#app.spread-open .spread-scene{opacity:1}
+#app.spread-open .spread-left{transform:translate(13.7%,0) rotate(15deg);opacity:0}
+#app.spread-open .spread-right{transform:translate(-13.7%,0) rotate(-15deg);opacity:0}
+#app.spread-open .header{z-index:2;text-align:left;pointer-events:none}
+#app .header h1{transform-origin:left top;transition:transform .75s ease}
+#app.spread-open .header h1{transform:scale(.42);margin-left:5%}
+#app.spread-open .header p,#app.spread-open .services,#app.spread-open .footer,#app.spread-open .main-button{visibility:hidden;pointer-events:none;opacity:0}
+#app.spread-open .services .service-card{visibility:hidden;pointer-events:none}
+#app.spread-open .welcome{z-index:2;top:40.1%;left:10%;width:80%}
+#app.spread-open .welcome > :not(.spread-form){display:none}
+#app.spread-open .spread-form{display:flex;flex-direction:column;align-items:center;gap:1.6cqw;animation:spread-form-in .5s .8s both}
+#app .spread-form h2{font-size:clamp(18px,3.8cqw,36px)}
+#app .spread-form textarea{width:90%;resize:vertical;min-height:8cqw;max-height:22cqw;padding:10px 13px;color:#f4dcec;background:#110c29d9;border:1px solid #c5934e;border-radius:8px;font:16px/1.35 Georgia,serif}
+#app .spread-submit{cursor:pointer;border:1px solid #fbe19a;background:linear-gradient(#ffdf93,#d99a3e);color:#29172a;border-radius:12px;padding:10px 24px;font:bold clamp(15px,2.6cqw,22px) Georgia,serif;box-shadow:0 0 18px #e2aa4240}
+#app .spread-status{margin:0;font-size:14px;color:#e8bfe8}
+#app.spread-open .spread-back{display:block;position:absolute;right:5%;top:4%;z-index:4;border:1px solid #d4a45e;border-radius:50%;width:36px;height:36px;background:#100b25;color:#f4cf91;font-size:22px;cursor:pointer}
+@keyframes spread-form-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:650px){
+#app .spread-scene{--spread-art:var(--mobile-art)}
+#app .spread-frame{clip-path:inset(40.8% 0 50.6% 0)}
+#app .spread-left{clip-path:polygon(20.3% 27.9%,36.9% 24.1%,41% 28%,37% 37.6%,31% 39.1%);transform-origin:32% 32%}
+#app .spread-right{clip-path:polygon(62.7% 24.1%,79.6% 27.8%,70% 39.5%,60% 38%,59.7% 28%);transform-origin:69% 32%}
+#app .spread-sun{clip-path:polygon(40.7% 21.9%,61.8% 22.8%,59.7% 38.9%,36.6% 37.9%)}
+#app.spread-open .spread-left{transform:translate(17%,0) rotate(20deg)}
+#app.spread-open .spread-right{transform:translate(-18%,0) rotate(-20deg)}
+#app.spread-open .header{top:6.8%;text-align:left}
+#app.spread-open .welcome{top:42%;left:9%;width:82%}
+#app.spread-open .spread-form{gap:2cqw}
+#app .spread-form h2{font-size:5cqw}
+#app .spread-form textarea{min-height:9cqw;max-height:20cqw;padding:5px 9px}
+#app .spread-submit{margin-top:3cqw;width:85%;min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){#app .spread-scene,#app .spread-layer,#app .header h1{transition:none!important}#app .spread-form{animation:none!important}}
+</style>
 </head>
 <body>
 <main id="app">
+<div class="spread-scene" aria-hidden="true"><svg viewBox="0 0 1000 1600" preserveAspectRatio="none"></svg><div class="spread-layer spread-frame"></div><div class="spread-layer spread-left"></div><div class="spread-layer spread-right"></div><div class="spread-deck-edge"></div><div class="spread-layer spread-sun"></div></div><button class="spread-back" type="button" aria-label="Вернуться на главную">‹</button>
   <header class="header">
     <div class="mobile-menu" aria-hidden="true"><i></i><i></i><i></i></div>
     <h1>Твой расклад</h1>
@@ -26,6 +77,7 @@
     <h2 id="welcome-title">Добро пожаловать!</h2>
     <p class="welcome-lead">Твоё путешествие начинается здесь.</p>
     <p class="welcome-copy">Открой для себя послания карт Таро, исследуй<br class="desktop-break"> возможные сценарии и узнай больше о своей судьбе.</p>
+  <form class="spread-form"><h2 id="spread-question-title">Задай свой вопрос колоде</h2><textarea required aria-labelledby="spread-question-title" placeholder="Напиши свой вопрос…" rows="2"></textarea><button class="spread-submit" type="submit">Отправить запрос</button><p class="spread-status" role="status" hidden></p></form>
   </section>
 
   <a class="main-button" href="#services"><strong>Сделать свой расклад</strong></a>
@@ -52,5 +104,17 @@
   <footer class="footer"><span></span>Твой расклад <b>✦</b> Открой тайны своей судьбы<span></span></footer>
 </main>
 <script src="script.js?v=4544c4d"></script>
+<script>
+(() => {
+ const app=document.querySelector('#app'), start=app.querySelector('.main-button'), back=app.querySelector('.spread-back'), form=app.querySelector('.spread-form'), field=form.querySelector('textarea'), status=form.querySelector('.spread-status');
+ const svg=app.querySelector('.spread-scene svg'); let seed=89;
+ const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ for(let i=0;i<220;i++){const star=document.createElementNS('http://www.w3.org/2000/svg','circle');star.setAttribute('cx',rand()*1000);star.setAttribute('cy',rand()*1600);star.setAttribute('r',.45+rand()*1.8);star.setAttribute('fill',i%5===0?'#f5ca83':'#d9c5ff');star.setAttribute('opacity',.15+rand()*.7);svg.append(star)}
+ let timer;
+ start.addEventListener('click',e=>{e.preventDefault();app.classList.add('spread-open');app.querySelector('.welcome').setAttribute('aria-labelledby','spread-question-title');clearTimeout(timer);timer=setTimeout(()=>{if(app.classList.contains('spread-open'))field.focus({preventScroll:true})},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1250)});
+ back.addEventListener('click',()=>{clearTimeout(timer);app.classList.remove('spread-open');app.querySelector('.welcome').setAttribute('aria-labelledby','welcome-title');start.focus({preventScroll:true})});
+ form.addEventListener('submit',e=>{e.preventDefault();if(!field.value.trim()){field.focus();return}status.hidden=false;status.textContent='Вопрос введён. Отправка запроса пока не подключена.'});
+})();
+</script>
 </body>
 </html>
