@@ -364,6 +364,19 @@
 #app .profile-trigger:focus-visible{outline:2px solid #fff4ce;outline-offset:4px}
 @media(max-width:650px){#app .header .mobile-menu{display:none!important}#app .profile-trigger{width:40px;height:40px;right:5%;top:2.3%;padding:7px}}
 #app .mobile-menu{display:none!important;visibility:hidden!important}
+
+/* The mobile artwork contains a baked-in hamburger at (679,60) in its 738×1600 image.
+   Cover only that artwork fragment using an adjacent clean sky crop. */
+@media(max-width:650px){
+ #app:not(.spread-open):not(.compat-open)::after{
+   content:"";position:absolute;pointer-events:none;z-index:1;
+   left:84.83%;top:.4375%;width:14.36%;height:6.625%;
+   background-image:var(--mobile-art);background-repeat:no-repeat;
+   background-size:696.23% 1509.43%;background-position:33.23% 7.03%;
+   -webkit-mask-image:radial-gradient(ellipse closest-side,#000 0%,#000 81%,transparent 100%);
+   mask-image:radial-gradient(ellipse closest-side,#000 0%,#000 81%,transparent 100%);
+ }
+}
 </style>
 </head>
 <body>
