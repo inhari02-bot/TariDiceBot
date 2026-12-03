@@ -157,6 +157,29 @@
 @media(max-width:650px){#app.reading-active .draw-stage{padding-top:22cqw}#app.reading-active .draw-row{max-width:75%}}
 /* Keep the approved desktop side artwork at its original scale during long readings. */
 @media(min-width:941px){body:has(#app.reading-active){background-size:auto max(100vh,1029.2px);background-attachment:fixed;background-position:center top}}
+/* Compatibility form, separate from the tarot flow. */
+#app.compat-open .spread-scene{opacity:1}
+#app.compat-open .spread-layer,#app.compat-open .spread-real-deck{display:none}
+#app.compat-open .header{z-index:2;text-align:left;pointer-events:none}
+#app.compat-open .header h1{transform:scale(.42);margin-left:5%}
+#app.compat-open .header p,#app.compat-open .welcome,#app.compat-open .main-button,#app.compat-open .service-card,#app.compat-open .footer{visibility:hidden;pointer-events:none}
+#app.compat-open .spread-back{display:block;position:absolute;right:5%;top:4%;z-index:4;border:1px solid #d4a45e;border-radius:50%;width:36px;height:36px;background:#100b25;color:#f4cf91;font-size:22px;cursor:pointer}
+#app.compat-open{aspect-ratio:auto;min-height:max(100vh,760px)}
+#app .compat-stage{position:relative;z-index:2;width:min(90%,760px);margin:0 auto;padding:13cqw 0 7cqw;text-align:center;color:#f4cf96}
+#app .compat-stage[hidden]{display:none!important}
+#app .compat-stage h2{font:400 clamp(25px,4.8cqw,43px)/1.15 Georgia,serif;margin:0;text-shadow:0 0 15px #dba65a55}
+#app .compat-subtitle{color:#e5bfe8;margin:.8em 0;font-size:clamp(17px,2.5cqw,23px)}
+#app .compat-orbit{font-size:clamp(25px,5cqw,48px);letter-spacing:.2em;color:#f0be68;text-shadow:0 0 16px #e3ac5a90;margin:1.5cqw 0 3cqw}
+#app .compat-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3cqw;text-align:left}
+#app .compat-person{min-width:0;margin:0;padding:2.5cqw;border:1px solid #d3a35d;border-radius:14px;background:linear-gradient(145deg,#201532d9,#100d25db);box-shadow:0 0 18px #bd8a4220}
+#app .compat-person legend{padding:0 9px;color:#f4cf96;font-size:clamp(18px,2.5cqw,24px);text-align:center}
+#app .compat-person label{display:block;color:#e7c7eb;font:16px/1.3 Georgia,serif;margin:.6em 0 1em}
+#app .compat-person input{display:block;width:100%;min-width:0;min-height:44px;margin-top:5px;border:1px solid #b88a52;border-radius:7px;padding:8px;color:#f6e3eb;background:#0d0b21;color-scheme:dark;font:16px Georgia,serif}
+#app .compat-person input:focus{outline:1px solid #f5cf82;box-shadow:0 0 10px #f0bd5a44}
+#app .compat-submit{margin:4cqw auto 0;min-height:48px;box-shadow:0 0 18px #e2aa4260}
+#app .compat-status{color:#e8c8ed}
+@media(max-width:650px){#app .compat-stage{padding-top:24cqw;width:94%}#app .compat-columns{gap:2.5cqw}#app .compat-person{padding:2.2cqw}#app .compat-person legend{font-size:15px;padding:0 4px}#app .compat-person label{font-size:14px}#app .compat-person input{padding:5px;font-size:16px}#app .compat-submit{width:90%;margin-top:6cqw}}
+@media(min-width:941px){body:has(#app.compat-open){background-size:auto max(100vh,1029.2px);background-attachment:fixed;background-position:center top}}
 </style>
 </head>
 <body>
@@ -169,6 +192,7 @@
   </header>
 
   <section class="hero" aria-hidden="true"></section>
+<section class="compat-stage" hidden aria-labelledby="compat-title"><h2 id="compat-title">Проверить совместимость</h2><p class="compat-subtitle">Две души. Одна судьба.</p><div class="compat-orbit" aria-hidden="true">☾ <span>✦</span> ☽</div><form class="compat-form"><div class="compat-columns"><fieldset class="compat-person"><legend>Ваши данные</legend><label>Имя<input name="selfName" type="text" required maxlength="100" autocomplete="off" placeholder="Введите имя"></label><label>Дата рождения<input name="selfDate" type="date" required></label><label>Время рождения<input name="selfTime" type="time" required></label><label>Город рождения<input name="selfCity" type="text" required maxlength="150" placeholder="Введите город"></label></fieldset><fieldset class="compat-person"><legend>Данные партнёра</legend><label>Имя<input name="partnerName" type="text" required maxlength="100" autocomplete="off" placeholder="Введите имя"></label><label>Дата рождения<input name="partnerDate" type="date" required></label><label>Время рождения<input name="partnerTime" type="time" required></label><label>Город рождения<input name="partnerCity" type="text" required maxlength="150" placeholder="Введите город"></label></fieldset></div><button type="submit" class="spread-submit compat-submit">Рассчитать совместимость</button><p class="compat-status" role="status" hidden></p></form></section>
 <section class="draw-stage" aria-label="Расклад"><h2 class="draw-title">Твой расклад</h2><p class="draw-message" role="status"></p><div class="shuffle-stack" aria-hidden="true"></div><div class="draw-row" hidden></div><button class="spread-submit draw-interpret" type="button" hidden>Расшифровка расклада</button><dialog class="draw-detail"><div class="draw-detail-art"></div><h3></h3><button type="button" class="spread-submit">Закрыть</button></dialog><section class="reading-panel" hidden><p class="reading-intro"></p><div class="reading-items"></div><h3>Общее послание расклада</h3><div class="reading-summary-cards"></div><p class="reading-summary"></p><button class="spread-submit reading-again" type="button">Задать ещё вопрос</button></section></section>
 
   <section class="welcome" aria-labelledby="welcome-title">
@@ -205,6 +229,10 @@
 <script>
 (() => {
  const app=document.querySelector('#app'), start=app.querySelector('.main-button'), back=app.querySelector('.spread-back'), form=app.querySelector('.spread-form'), field=form.querySelector('textarea'), status=form.querySelector('.spread-status');
+ const compatStage=app.querySelector('.compat-stage'),compatForm=compatStage.querySelector('form'),compatLink=app.querySelector('.compatibility');
+ compatLink.addEventListener('click',event=>{event.preventDefault();app.classList.add('compat-open');compatStage.hidden=false;window.scrollTo({top:0,behavior:'smooth'})});
+ back.addEventListener('click',()=>{app.classList.remove('compat-open');compatStage.hidden=true});
+ compatForm.addEventListener('submit',event=>{event.preventDefault();const result=compatForm.querySelector('.compat-status');result.hidden=false;result.textContent='Данные заполнены. Расчёт совместимости пока не подключён.'});
  const svg=app.querySelector('.spread-scene svg'); let seed=89;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  for(let i=0;i<220;i++){const star=document.createElementNS('http://www.w3.org/2000/svg','circle');star.setAttribute('cx',rand()*1000);star.setAttribute('cy',rand()*1600);star.setAttribute('r',.45+rand()*1.8);star.setAttribute('fill',i%5===0?'#f5ca83':'#d9c5ff');star.setAttribute('opacity',.15+rand()*.7);svg.append(star)}
