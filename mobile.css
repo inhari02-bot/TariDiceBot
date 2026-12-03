@@ -35,3 +35,16 @@
 #app .footer{display:none}
 #app a:focus-visible{outline:2px solid #ffe8b1;outline-offset:1px}
 }
+
+/* Tablet portrait and landscape: preserve art proportions, allow touch scrolling. */
+@media (min-width:651px) and (max-width:1366px) and (orientation:portrait) and (pointer:coarse) {
+  body { min-height:100svh; background:radial-gradient(ellipse at 50% 0%,#18112e,#080817 75%); }
+  #app { width:min(100%,1100px); max-width:none; min-height:0; aspect-ratio:822/900; padding:0; margin:0 auto; background:var(--cosmic-art) center/100% 100% no-repeat; mask-image:none; }
+  #app .main-button { touch-action:manipulation; }
+  #app .service-card { touch-action:manipulation; }
+}
+@media (min-width:651px) and (max-width:1366px) and (orientation:landscape) and (pointer:coarse) {
+  body { min-height:100svh; overflow-x:hidden; }
+  #app { min-height:0; }
+  #app .main-button, #app .service-card { touch-action:manipulation; }
+}
