@@ -184,6 +184,20 @@
 @media(min-width:651px){#app .compat-stage{padding-bottom:max(100px,11cqw)}}
 @media(max-width:650px){#app .compat-stage{width:90%}#app .compat-columns{gap:5cqw}#app .compat-person input{max-width:100%;min-width:0;box-sizing:border-box}}
 @media(min-width:651px){#app .compat-stage{width:min(92%,820px)}#app .compat-columns{gap:clamp(34px,6cqw,56px)}}
+/* Mobile compatibility: airy, borderless paired columns and gold-lined fields. */
+@media(max-width:650px){
+#app .compat-stage{width:90%}
+#app .compat-columns{gap:6cqw;position:relative}
+#app .compat-columns::before{content:"";position:absolute;left:50%;top:9%;bottom:4%;width:1px;background:linear-gradient(transparent,#d09e5866,transparent);pointer-events:none}
+#app .compat-person{border:0;background:none;box-shadow:none;border-radius:0;padding:0;min-width:0}
+#app .compat-person legend{width:100%;padding:0 0 12px;margin:0;color:#f4cf96;font-size:clamp(15px,4cqw,20px);white-space:normal;text-align:center}
+#app .compat-person label{margin:0 0 17px;font-size:13px;color:#e3c3e8}
+#app .compat-person input{border:0;border-bottom:1px solid #c69a63a8;border-radius:0;background:linear-gradient(0deg,#c69a6310,transparent);padding:7px 2px;min-height:44px;width:100%;max-width:100%;min-width:0;color:#fae6e7;font-size:16px;box-shadow:none}
+#app .compat-person input:focus{outline:0;border-bottom-color:#ffe0a0;box-shadow:0 4px 8px -5px #f5cf82}
+#app .compat-person input::placeholder{color:#ad94bc;font-size:13px}
+#app .compat-person input[type=date],#app .compat-person input[type=time]{font-size:16px;letter-spacing:-.045em;-webkit-appearance:none;appearance:none}
+#app .compat-submit{margin-top:5cqw}
+}
 </style>
 </head>
 <body>
