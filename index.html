@@ -396,6 +396,22 @@
 #app .legal-registration{margin-bottom:12px}
 .legal-footer{position:relative;width:min(94%,940px);margin:0 auto;padding:13px 10px 22px;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:9px;color:#ae9066;text-align:center;font:13px/1.5 Georgia,serif;background:#100b20}
 @media(max-width:650px){.legal-footer{width:100%;gap:7px 10px;font-size:12px}.legal-footer span{display:none}}
+
+/* Keep the original artwork scale independent of the legal strip below the main canvas. */
+@media(min-width:941px){
+ body:has(#app:not(.compat-open):not(.spread-open)){
+   background-size:auto max(100vh,1029.2px);
+   background-position:center top;
+ }
+ body:has(#app:not(.compat-open):not(.spread-open))>.legal-footer{
+   margin-top:max(0px,calc(100vh - 1029.2px));
+ }
+}
+@media (min-width:941px) and (max-width:1366px) and (orientation:portrait) and (pointer:coarse){
+ body:has(#app:not(.compat-open):not(.spread-open)){background-size:auto}
+ body:has(#app:not(.compat-open):not(.spread-open))>.legal-footer{margin-top:0}
+}
+.legal-footer{min-height:48px;background:#100b20;border-top:1px solid #c59b5e25}
 </style>
 </head>
 <body>
