@@ -377,6 +377,17 @@
    mask-image:radial-gradient(ellipse closest-side,#000 0%,#000 81%,transparent 100%);
  }
 }
+
+#app .profile-reminder{position:fixed;inset:0;margin:auto;width:min(88vw,390px);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:27px 22px 20px;text-align:center;border:1px solid #e0b777;border-radius:16px;background:radial-gradient(ellipse at 50% 0,#3b2650,#181128 72%);color:#f5d28f;box-shadow:0 0 30px #e8b46d50;font-family:Georgia,serif}
+#app .profile-reminder:not([open]){display:none}
+#app .profile-reminder::backdrop{background:#090615a0;backdrop-filter:blur(2px)}
+#app .profile-reminder-close{position:absolute;top:10px;right:10px;border:0;background:transparent;color:#e9c88d;font-size:27px;width:32px;height:32px;cursor:pointer}
+#app .profile-reminder-star{font-size:38px;color:#ffda90;text-shadow:0 0 15px #e9b66c}
+#app .profile-reminder h2{font:400 clamp(24px,6vw,29px)/1.2 Georgia,serif;margin:12px 0;color:#ffdc9b}
+#app .profile-reminder p{font:16px/1.5 Georgia,serif;color:#e5c5e8;margin:12px 0 21px}
+#app .profile-reminder-save{display:block;width:100%;margin:0 auto}
+#app .profile-reminder-later{display:block;margin:14px auto 10px;border:0;background:none;color:#ddbddf;font:16px Georgia,serif;cursor:pointer;padding:8px 12px}
+#app .profile-reminder small{display:block;color:#bda5c6;font:12px/1.4 Georgia,serif}
 </style>
 </head>
 <body>
@@ -388,6 +399,7 @@
     <p>Пространство символов и возможностей</p>
   </header>
 <button class="profile-trigger" type="button" aria-label="Открыть личный профиль"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="16" cy="10" r="5"/><path d="M5 27c0-6 4.9-10 11-10s11 4 11 10"/></svg><span class="profile-initial" hidden></span></button>
+<dialog class="profile-reminder" aria-labelledby="profile-reminder-title"><button type="button" class="profile-reminder-close" aria-label="Закрыть">×</button><div class="profile-reminder-star" aria-hidden="true">✦</div><h2 id="profile-reminder-title">Не вводите данные дважды</h2><p>Сохраните данные рождения в личном профиле, и они будут автоматически заполняться во всех наших сервисах.</p><button type="button" class="spread-submit profile-reminder-save">Сохранить данные</button><button type="button" class="profile-reminder-later">Не сейчас</button><small>Ваши данные сохраняются в этом браузере.</small></dialog>
 <dialog class="profile-dialog" aria-labelledby="profile-title"><button class="profile-close" type="button" aria-label="Закрыть профиль">×</button><header class="profile-heading"><div class="profile-emblem" aria-hidden="true">✦</div><h2 id="profile-title">Личный профиль</h2><p>Ваша личная вселенная</p></header><section class="profile-auth"><h3>Войти в аккаунт</h3><div class="profile-providers"><button type="button" data-provider="VK">VK</button><button type="button" data-provider="Telegram">Telegram</button><button type="button" data-provider="MAX">MAX</button></div><p class="profile-auth-status" role="status">Вход через сервисы пока не подключён.</p></section><form class="profile-form"><h3>Данные рождения</h3><p class="profile-explain">Заполните один раз, чтобы ваши данные автоматически появлялись в сервисах. Все поля необязательны.</p><label>Имя<input name="name" autocomplete="given-name" maxlength="100" placeholder="Ваше имя"></label><div class="profile-field-pair"><label>Дата рождения<input name="date" type="date"></label><label>Время рождения<input name="time" type="time"></label></div><label class="profile-unknown"><input name="unknown" type="checkbox">Не знаю точное время рождения</label><label>Место рождения<input name="city" maxlength="150" placeholder="Начните вводить город"></label><button type="submit" class="spread-submit profile-save">Сохранить данные</button><p class="profile-status" role="status"></p><p class="profile-privacy">Данные сохраняются в этом браузере. Пока они не синхронизируются с аккаунтом.</p><button type="button" class="profile-delete">Удалить сохранённые данные</button></form></dialog>
 
   <section class="hero" aria-hidden="true"></section>
@@ -523,6 +535,17 @@
  let profile={};try{const saved=JSON.parse(localStorage.getItem(key)||'{}');if(saved&&typeof saved==='object')profile=saved}catch{}
  const fields=[['.compat-form',{name:'selfName',date:'selfDate',time:'selfTime',city:'selfCity'}],['.natal-form:not(.year-form)',{name:'name',date:'date',time:'time',city:'city',unknown:'unknown'}],['.year-form',{name:'name',date:'date',time:'time',city:'city',unknown:'unknown'}]];
  const auto=new WeakMap();
+ const reminder=app.querySelector('.profile-reminder'),seen=new WeakSet();let reminderSource=null,fromReminder=false,returnFocus=null;
+ function completeProfile(){return !!(String(profile.name||'').trim()&&profile.date&&String(profile.city||'').trim()&&(profile.time||profile.unknown))}
+ function considerReminder(target,mapping,event){if(completeProfile()||seen.has(target)||dialog.open||reminder.open||target.hidden||target.closest('[hidden]'))return;const el=event.target;if(!Object.values(mapping).includes(el.name))return;if(el.type!=='checkbox'&&!String(el.value||'').trim())return;seen.add(target);reminderSource={target,mapping};returnFocus=el;reminder.showModal();}
+ function openProfileFromReminder(){if(!reminderSource)return;const {target,mapping}=reminderSource;reminder.close();loadProfile();for(const [k,name] of Object.entries(mapping)){const el=target.elements[name],dest=form.elements[k];if(!el||!dest)continue;if(k==='unknown'){if(el.checked){dest.checked=true;form.elements.time.value=''}continue}const value=String(el.value||'').trim();if(!value)continue;if(k==='city')setCity(dest,value);else dest.value=value}if(form.elements.time.value&&!target.elements[mapping.unknown]?.checked)form.elements.unknown.checked=false;syncUnknown();fromReminder=true;dialog.showModal();form.querySelector('h3').scrollIntoView({block:'start'});}
+ reminder.querySelector('.profile-reminder-close').addEventListener('click',()=>reminder.close());
+ reminder.querySelector('.profile-reminder-later').addEventListener('click',()=>reminder.close());
+ reminder.querySelector('.profile-reminder-save').addEventListener('click',openProfileFromReminder);
+ dialog.addEventListener('close',()=>{if(fromReminder){fromReminder=false;returnFocus?.focus({preventScroll:true})}});
+ fields.forEach(([selector,mapping])=>{const target=app.querySelector(selector);if(!target)return;target.addEventListener('change',e=>considerReminder(target,mapping,e));target.addEventListener('cityselected',e=>considerReminder(target,mapping,e));target.addEventListener('reset',()=>seen.delete(target))});
+ [['.compatibility',0],['.service-card.natal',1],['.service-card.forecast',2]].forEach(([selector,i])=>app.querySelector(selector).addEventListener('click',()=>seen.delete(app.querySelector(fields[i][0])),true));
+
  function setCity(input,value){if(!value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return}if(!window.CityAutocomplete?.set(input,value)){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.blur()}}
  function refreshAvatar(){const name=String(profile.name||'').trim();initial.textContent=Array.from(name)[0]?.toUpperCase()||'';initial.hidden=!name;avatar.hidden=!!name;trigger.setAttribute('aria-label',name?'Личный профиль: '+name:'Открыть личный профиль')}
  function syncUnknown(){form.elements.time.disabled=form.elements.unknown.checked}
@@ -535,7 +558,7 @@
  dialog.querySelector('.profile-close').addEventListener('click',()=>dialog.close());
  form.elements.unknown.addEventListener('change',syncUnknown);
  dialog.querySelectorAll('[data-provider]').forEach(btn=>btn.addEventListener('click',()=>{dialog.querySelector('.profile-auth-status').textContent='Вход через '+btn.dataset.provider+' пока не подключён. Вы можете сохранить данные на этом устройстве.'}));
- form.addEventListener('submit',e=>{e.preventDefault();const v=new FormData(form),next={name:String(v.get('name')||'').trim(),date:String(v.get('date')||''),time:v.has('unknown')?'':String(v.get('time')||''),unknown:v.has('unknown'),city:String(v.get('city')||'').trim()};try{localStorage.setItem(key,JSON.stringify(next))}catch{status.textContent='Не удалось сохранить данные в этом браузере.';return}profile=next;refreshAvatar();fillAll();status.textContent='Данные сохранены. В сервисах они будут подставляться автоматически.'});
+ form.addEventListener('submit',e=>{e.preventDefault();const v=new FormData(form),next={name:String(v.get('name')||'').trim(),date:String(v.get('date')||''),time:v.has('unknown')?'':String(v.get('time')||''),unknown:v.has('unknown'),city:String(v.get('city')||'').trim()};try{localStorage.setItem(key,JSON.stringify(next))}catch{status.textContent='Не удалось сохранить данные в этом браузере.';return}profile=next;refreshAvatar();fillAll();status.textContent='Данные сохранены. В сервисах они будут подставляться автоматически.';if(fromReminder)dialog.close()});
  dialog.querySelector('.profile-delete').addEventListener('click',()=>{if(!confirm('Удалить данные профиля с этого устройства?'))return;try{localStorage.removeItem(key)}catch{status.textContent='Не удалось удалить данные.';return}profile={};fillAll();loadProfile();refreshAvatar();status.textContent='Сохранённые данные удалены.'});
  [['.compatibility',0],['.service-card.natal',1],['.service-card.forecast',2]].forEach(([selector,i])=>app.querySelector(selector).addEventListener('click',()=>{const [s,m]=fields[i];apply(app.querySelector(s),m)},true));
  fields.forEach(([s,m])=>{const target=app.querySelector(s);target?.addEventListener('reset',()=>setTimeout(()=>apply(target,m),0))});
