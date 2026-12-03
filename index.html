@@ -93,6 +93,14 @@
 #app .spread-stack-layer{display:none}
 @media(max-width:650px){#app .spread-real-deck{top:30.5%;width:66%}}
 @media(prefers-reduced-motion:reduce){#app .spread-real-deck,#app .spread-sun{transition:none!important}}
+/* Continuous crossfade: the assembled Sun face reclines into the rendered deck. */
+#app .spread-real-deck{transform:translate(-50%,-50%) scale(.67) rotate(-10deg);transition:opacity .85s 1.05s ease-in-out,transform 1s .92s cubic-bezier(.25,.65,.3,1)}
+#app.spread-open .spread-real-deck{transform:translate(-50%,-50%) scale(1) rotate(0deg)}
+#app .spread-sun{transition:opacity .85s 1.05s ease-in-out,transform 1s .92s cubic-bezier(.25,.65,.3,1)}
+#app.spread-open .spread-sun{transform:scale(.89,.82) rotate(9deg);opacity:0}
+#app .spread-left,#app .spread-right{transition:transform 1.05s cubic-bezier(.42,0,.22,1),opacity .35s .85s}
+#app.spread-open .spread-form{animation-delay:1.35s}
+@media(prefers-reduced-motion:reduce){#app .spread-real-deck,#app .spread-sun,#app .spread-left,#app .spread-right{transition:none!important}}
 </style>
 </head>
 <body>
@@ -147,7 +155,7 @@
  function resizeQuestion(){const style=getComputedStyle(field), line=parseFloat(style.lineHeight), padding=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom), border=parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth), max=6*line+padding+border;field.style.height='auto';const desired=field.scrollHeight+border;field.style.height=Math.min(max,Math.max(2*line+padding+border,desired))+'px';field.style.overflowY=desired>max+.5?'auto':'hidden';counter.textContent=field.value.length+' / 2000';}
  field.addEventListener('input',resizeQuestion);window.addEventListener('resize',()=>{if(app.classList.contains('spread-open'))resizeQuestion()});
  let timer;
- start.addEventListener('click',e=>{e.preventDefault();app.classList.add('spread-open');resizeQuestion();app.querySelector('.welcome').setAttribute('aria-labelledby','spread-question-title');clearTimeout(timer);timer=setTimeout(()=>{if(app.classList.contains('spread-open'))field.focus({preventScroll:true})},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1250)});
+ start.addEventListener('click',e=>{e.preventDefault();app.classList.add('spread-open');resizeQuestion();app.querySelector('.welcome').setAttribute('aria-labelledby','spread-question-title');clearTimeout(timer);timer=setTimeout(()=>{if(app.classList.contains('spread-open'))field.focus({preventScroll:true})},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:2000)});
  back.addEventListener('click',()=>{clearTimeout(timer);app.classList.remove('spread-open');app.querySelector('.welcome').setAttribute('aria-labelledby','welcome-title');start.focus({preventScroll:true})});
  form.addEventListener('submit',e=>{e.preventDefault();if(!field.value.trim()){field.focus();return}status.hidden=false;status.textContent='Вопрос введён. Отправка запроса пока не подключена.'});
 })();
