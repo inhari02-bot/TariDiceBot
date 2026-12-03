@@ -304,6 +304,17 @@
 #app .year-stage .year-phase .compat-demo-note{font-size:13px;color:#bda4c6}
 #app .year-stage .year-main-message h3{font:600 clamp(23px,3.5cqw,31px)/1.25 Georgia,serif;color:#f5cf8b}
 @media(max-width:650px){#app .year-stage .year-cycle>summary{padding:17px 12px;gap:10px}#app .year-stage .year-cycle-body{padding:0 14px 12px}#app .year-stage .year-phase{padding:20px 0}#app .year-stage .year-cycle>summary .year-number{font-size:28px}#app .year-stage .year-cycle>summary{font-size:28px}}
+
+/* Distinct luminous chapter headers for the annual forecast. */
+#app .year-stage .year-cycle{border-color:#b88b4d70;overflow:visible;margin-bottom:28px}
+#app .year-stage .year-cycle>summary{position:relative;isolation:isolate;overflow:hidden;border-radius:11px;border:1px solid #eac27d;background:linear-gradient(112deg,#634425 0%,#422640 48%,#29203c 100%);box-shadow:0 0 19px #d9a95835,inset 0 1px 0 #ffe6b35c;color:#fff0c6;text-shadow:0 1px 8px #21102c;min-height:86px}
+#app .year-stage .year-cycle[open]>summary{border-radius:11px 11px 0 0;box-shadow:0 0 24px #d9a95845,inset 0 1px 0 #ffe6b35c}
+#app .year-stage .year-cycle>summary::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 12% 10%,#f7c96a36,transparent 46%),linear-gradient(90deg,#d2a35c18,transparent)}
+#app .year-stage .year-cycle>summary .year-number{display:grid;place-items:center;width:1.3em;height:1.3em;border:1px solid #f0c57d99;border-radius:50%;color:#ffdd9b;opacity:1;font-size:clamp(22px,3.8cqw,34px);background:#1b102d55;text-shadow:0 0 8px #f2b85d77}
+#app .year-stage .year-cycle>summary small{color:#f1d4e7;letter-spacing:.065em}
+#app .year-stage .year-cycle>summary::after{color:#ffe1a1;font-size:22px}
+#app .year-stage .year-cycle>summary:focus-visible{outline:2px solid #fff0c6;outline-offset:3px}
+@media(max-width:650px){#app .year-stage .year-cycle>summary{min-height:76px;padding:16px 12px;gap:12px}#app .year-stage .year-cycle>summary .year-number{font-size:22px}}
 </style>
 </head>
 <body>
