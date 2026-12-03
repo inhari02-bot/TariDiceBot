@@ -8,64 +8,41 @@
   <title>Твой расклад</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Marcellus&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main id="app">
-  <div class="cosmos" aria-hidden="true"></div>
   <header class="header">
     <div class="mobile-menu" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="header-moon" aria-hidden="true">☾</div>
-    <div class="title-rule" aria-hidden="true"><span></span>✧<b>✦</b>✧<span></span></div>
     <h1>Твой расклад</h1>
     <p>Пространство символов и возможностей</p>
   </header>
 
-  <section class="hero" aria-label="Три карты Таро">
-    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div>
-    <div class="altar altar-left" aria-hidden="true">
-      <div class="candle"><span class="flame"></span><span class="wick"></span><span class="wax"></span><span class="candle-glow"></span></div>
-      <div class="crystal crystal-a"></div><div class="crystal crystal-b"></div><div class="crystal crystal-c"></div>
-    </div>
-    <div class="tarot-cards" aria-hidden="true">
-      <div class="tarot-card card-moon"><div class="card-inner"><span class="moon-symbol">☾</span><i>✦</i><small>THE MOON</small></div></div>
-      <div class="tarot-card card-sun"><div class="card-inner"><span class="sun-symbol">☼</span><i>✧</i><small>THE SUN</small></div></div>
-      <div class="tarot-card card-star"><div class="card-inner"><span class="star-symbol">✧</span><i>✦</i><small>THE STAR</small></div></div>
-    </div>
-    <div class="altar altar-right" aria-hidden="true"><div class="crystal-ball"><span>✦</span></div><div class="ball-stand"></div></div>
-    <div class="hero-stars" aria-hidden="true">✧ <b>✦</b> · ✧ · <b>✦</b> ✧</div>
-  </section>
+  <section class="hero" aria-hidden="true"></section>
 
-  <section class="welcome">
-    <span class="corner corner-tl"></span><span class="corner corner-tr"></span>
-    <span class="corner corner-bl"></span><span class="corner corner-br"></span>
-    <div class="ornament-top" aria-hidden="true">✧ ─── ✦ ─── ✧</div>
-    <h2>Добро пожаловать!</h2>
+  <section class="welcome" aria-labelledby="welcome-title">
+    <h2 id="welcome-title">Добро пожаловать!</h2>
     <p class="welcome-lead">Твоё путешествие начинается здесь.</p>
     <p class="welcome-copy">Открой для себя послания карт Таро, исследуй<br class="desktop-break"> возможные сценарии и узнай больше о своей судьбе.</p>
-    <div class="ornament-bottom" aria-hidden="true">✦</div>
   </section>
 
-  <a class="main-button" href="#services"><span>✦</span><strong>Сделать свой расклад</strong><span>✦</span></a>
+  <a class="main-button" href="#services"><strong>Сделать свой расклад</strong></a>
 
   <section class="services" id="services" aria-label="Возможности">
     <a class="service-card compatibility" href="#compatibility">
-      <div class="service-art compatibility-art" aria-hidden="true">
-        <span class="ring ring-a"></span><span class="ring ring-b"></span><span class="ring ring-c"></span>
-        <i>✦</i>
-      </div>
+      <div class="service-art compatibility-art" aria-hidden="true"></div>
       <div class="service-info"><h3>Проверить совместимость</h3><p>Исследуй связь двух душ<br>через Таро и астрологию.</p></div>
       <span class="service-arrow" aria-hidden="true">›</span>
     </a>
     <div class="secondary-services">
       <a class="service-card secondary-card natal" href="#natal">
-        <div class="service-art zodiac-art" aria-hidden="true"><span class="zodiac-wheel">☼</span><i>✧</i></div>
+        <div class="service-art zodiac-art" aria-hidden="true"></div>
         <div class="service-info"><h3>Рассчитать<br class="desktop-break"> натальную карту</h3><p>Узнай свою звёздную<br class="desktop-break"> карту рождения.</p></div>
         <span class="service-arrow" aria-hidden="true">›</span>
       </a>
       <a class="service-card secondary-card forecast" href="#forecast">
-        <div class="service-art forecast-art" aria-hidden="true"><span class="crescent">☾</span><i>· ✦ ·</i></div>
+        <div class="service-art forecast-art" aria-hidden="true"></div>
         <div class="service-info"><h3>Прогноз на 2027 г.</h3><p>Узнай, что готовит<br class="desktop-break"> тебе новый год.</p></div>
         <span class="service-arrow" aria-hidden="true">›</span>
       </a>
