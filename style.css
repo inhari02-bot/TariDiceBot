@@ -340,3 +340,159 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
 }
+
+
+/* === FINAL VISUAL PASS: typography, open composition, gold CTA === */
+.header h1 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(42px, 5vw, 64px);
+  letter-spacing: .025em;
+  background-image: linear-gradient(100deg, #9e692f 0%, #f5d98c 17%, #fff2c5 28%, #bd8338 43%, #ffedb1 58%, #a96f32 74%, #f4d991 90%, #fff0bd 100%);
+  background-size: 180% 100%;
+  filter: drop-shadow(0 2px 11px rgba(238, 188, 99, .34));
+}
+.header p {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  color: #dfc3e5;
+}
+
+/* The ornamental frames belong to the future single background artwork. */
+.welcome {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 12px 22px 15px;
+}
+.welcome::before,
+.welcome::after { content: none !important; display: none !important; }
+.welcome h2 {
+  font-family: "Marcellus", Georgia, serif;
+  font-size: clamp(30px, 3.15vw, 40px);
+  font-weight: 400;
+  color: #d6a95e;
+  text-shadow: 0 1px 12px rgba(220, 169, 94, .24);
+}
+.welcome-lead {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(21px, 2.2vw, 27px);
+  font-weight: 500;
+  color: #d5a9e5;
+  letter-spacing: .012em;
+}
+.welcome-copy {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(17px, 1.7vw, 21px);
+  font-weight: 400;
+  color: #e2cbea;
+  line-height: 1.28;
+}
+
+.main-button {
+  width: min(100%, 570px);
+  min-height: 66px;
+  padding: 14px 32px;
+  border: 1px solid #ffe8a7;
+  outline: 0;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fff0bd 0%, #edc875 17%, #d5a34f 48%, #b87936 82%, #8e572b 100%);
+  box-shadow: 0 12px 25px rgba(0,0,0,.38), 0 0 0 3px rgba(225,184,105,.17), 0 0 26px rgba(231,187,104,.27), inset 0 2px 2px rgba(255,255,255,.82), inset 0 -7px 10px rgba(89,48,22,.34);
+  clip-path: polygon(2.5% 0, 97.5% 0, 100% 50%, 97.5% 100%, 2.5% 100%, 0 50%);
+  transition: transform .22s ease, filter .22s ease, box-shadow .22s ease;
+}
+.main-button::before {
+  content: "";
+  position: absolute;
+  inset: 4px 5%;
+  border-top: 1px solid rgba(255,255,255,.55);
+  border-bottom: 1px solid rgba(100,57,26,.22);
+  pointer-events: none;
+}
+.main-button strong {
+  position: relative;
+  font-family: "Marcellus", Georgia, serif;
+  font-size: clamp(19px, 2vw, 25px);
+  font-weight: 400;
+  letter-spacing: .025em;
+  text-shadow: 0 1px rgba(255,255,255,.24);
+}
+.main-button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.07);
+  box-shadow: 0 15px 30px rgba(0,0,0,.4), 0 0 0 3px rgba(225,184,105,.2), 0 0 31px rgba(231,187,104,.34), inset 0 2px 2px rgba(255,255,255,.85), inset 0 -7px 10px rgba(89,48,22,.3);
+}
+
+.service-card {
+  border: 0 !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+.service-card::before { content: none !important; display: none !important; }
+.service-card:hover {
+  transform: translateY(-3px);
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.service-card h3 { line-height: 1.08; text-shadow: 0 1px 12px rgba(220,169,94,.12); }
+.compatibility h3 {
+  font-family: "Cinzel", Georgia, serif;
+  font-size: clamp(22px, 2.35vw, 30px);
+  font-weight: 600;
+  color: #f1c16b;
+}
+.natal h3 {
+  font-family: "Marcellus", Georgia, serif;
+  font-size: clamp(20px, 2vw, 25px);
+  font-weight: 400;
+  color: #e4b96d;
+}
+.forecast h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(23px, 2.25vw, 29px);
+  font-weight: 700;
+  color: #d9a85b;
+}
+.service-card p {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: clamp(17px, 1.65vw, 20px);
+  font-weight: 500;
+  color: #e2cbea;
+  line-height: 1.18;
+}
+.service-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin-left: 8px;
+  border: 1px solid rgba(231,190,116,.72);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, rgba(255,239,190,.23), rgba(167,112,49,.08) 68%, transparent 70%);
+  color: #f0cb82;
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(232,188,111,.4);
+  transition: transform .2s ease, background .2s ease;
+}
+.service-card:hover .service-arrow { transform: translateX(3px); background-color: rgba(218,169,92,.12); }
+
+@media (max-width: 650px) {
+  .welcome { padding: 10px 5px 13px; margin-bottom: 19px; }
+  .welcome h2 { font-size: clamp(27px, 7.2vw, 34px); }
+  .welcome-lead { font-size: clamp(20px, 5.5vw, 24px); }
+  .welcome-copy { font-size: clamp(16px, 4.2vw, 18px); line-height: 1.25; }
+  .main-button { min-height: 58px; width: min(100%, 440px); padding: 12px 22px; }
+  .main-button strong { font-size: clamp(17px, 4.6vw, 21px); }
+  .compatibility h3 { font-size: clamp(19px, 5vw, 23px); }
+  .natal h3 { font-size: clamp(18px, 4.7vw, 21px); }
+  .forecast h3 { font-size: clamp(20px, 5vw, 23px); }
+  .service-card p { font-size: clamp(15px, 4vw, 17px); }
+  .service-arrow { width: 29px; height: 29px; font-size: 26px; }
+}
