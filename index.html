@@ -73,6 +73,10 @@
 }
 @media(prefers-reduced-motion:reduce){#app .spread-sun,#app .spread-deck-edge{transition:none!important}}
 
+#app .spread-form textarea{box-sizing:border-box;resize:none;line-height:1.35;min-height:0;max-height:none;overflow-y:hidden}
+#app .spread-counter{align-self:flex-end;margin-right:5%;font:12px/1 Georgia,serif;color:#d9b8df}
+#app .spread-form{gap:1.1cqw}
+@media(max-width:650px){#app .spread-form{gap:1.5cqw}#app .spread-submit{margin-top:1cqw}}
 </style>
 </head>
 <body>
@@ -90,7 +94,7 @@
     <h2 id="welcome-title">Добро пожаловать!</h2>
     <p class="welcome-lead">Твоё путешествие начинается здесь.</p>
     <p class="welcome-copy">Открой для себя послания карт Таро, исследуй<br class="desktop-break"> возможные сценарии и узнай больше о своей судьбе.</p>
-  <form class="spread-form"><h2 id="spread-question-title">Задай свой вопрос колоде</h2><textarea required aria-labelledby="spread-question-title" placeholder="Напиши свой вопрос…" rows="2"></textarea><button class="spread-submit" type="submit">Отправить запрос</button><p class="spread-status" role="status" hidden></p></form>
+  <form class="spread-form"><h2 id="spread-question-title">Задай свой вопрос колоде</h2><textarea required aria-labelledby="spread-question-title" placeholder="Напиши свой вопрос…" rows="2" maxlength="2000"></textarea><span class="spread-counter" aria-live="off">0 / 2000</span><button class="spread-submit" type="submit">Отправить запрос</button><p class="spread-status" role="status" hidden></p></form>
   </section>
 
   <a class="main-button" href="#services"><strong>Сделать свой расклад</strong></a>
@@ -123,8 +127,11 @@
  const svg=app.querySelector('.spread-scene svg'); let seed=89;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  for(let i=0;i<220;i++){const star=document.createElementNS('http://www.w3.org/2000/svg','circle');star.setAttribute('cx',rand()*1000);star.setAttribute('cy',rand()*1600);star.setAttribute('r',.45+rand()*1.8);star.setAttribute('fill',i%5===0?'#f5ca83':'#d9c5ff');star.setAttribute('opacity',.15+rand()*.7);svg.append(star)}
+ const counter=form.querySelector('.spread-counter');
+ function resizeQuestion(){const style=getComputedStyle(field), line=parseFloat(style.lineHeight), padding=parseFloat(style.paddingTop)+parseFloat(style.paddingBottom), border=parseFloat(style.borderTopWidth)+parseFloat(style.borderBottomWidth), max=6*line+padding+border;field.style.height='auto';const desired=field.scrollHeight+border;field.style.height=Math.min(max,Math.max(2*line+padding+border,desired))+'px';field.style.overflowY=desired>max+.5?'auto':'hidden';counter.textContent=field.value.length+' / 2000';}
+ field.addEventListener('input',resizeQuestion);window.addEventListener('resize',()=>{if(app.classList.contains('spread-open'))resizeQuestion()});
  let timer;
- start.addEventListener('click',e=>{e.preventDefault();app.classList.add('spread-open');app.querySelector('.welcome').setAttribute('aria-labelledby','spread-question-title');clearTimeout(timer);timer=setTimeout(()=>{if(app.classList.contains('spread-open'))field.focus({preventScroll:true})},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1250)});
+ start.addEventListener('click',e=>{e.preventDefault();app.classList.add('spread-open');resizeQuestion();app.querySelector('.welcome').setAttribute('aria-labelledby','spread-question-title');clearTimeout(timer);timer=setTimeout(()=>{if(app.classList.contains('spread-open'))field.focus({preventScroll:true})},window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1250)});
  back.addEventListener('click',()=>{clearTimeout(timer);app.classList.remove('spread-open');app.querySelector('.welcome').setAttribute('aria-labelledby','welcome-title');start.focus({preventScroll:true})});
  form.addEventListener('submit',e=>{e.preventDefault();if(!field.value.trim()){field.focus();return}status.hidden=false;status.textContent='Вопрос введён. Отправка запроса пока не подключена.'});
 })();
