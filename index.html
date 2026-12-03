@@ -139,6 +139,22 @@
 @keyframes interpret-glow{0%,100%{box-shadow:0 0 13px #e2aa4255,0 0 3px #ffdc8b55}50%{box-shadow:0 0 26px #f4be7488,0 0 9px #ffdc8b99}}
 @media(max-width:650px){#app .draw-row{margin:3cqw auto 2cqw}#app .draw-interpret{margin-top:2cqw}}
 @media(prefers-reduced-motion:reduce){#app .draw-interpret{animation:none}}
+#app .draw-card.is-reversed .draw-card-symbol{transform:rotate(180deg)}
+#app.reading-active{aspect-ratio:auto;min-height:100vh;overflow:hidden}
+#app.reading-active .draw-stage{position:relative;top:auto;left:auto;width:min(92%,760px);margin:0 auto;padding:12cqw 0 5cqw}
+#app.reading-active .header{position:absolute;top:2cqw}
+#app.reading-active .spread-back{top:2cqw}
+#app.reading-active .draw-row{max-width:440px;transition:max-width .6s;margin:2cqw auto}
+#app .reading-panel{text-align:left;color:#e8c8ed;font:clamp(16px,2.4cqw,21px)/1.5 Georgia,serif}
+#app .reading-panel h3{color:#f1ca84;font-weight:400;font-size:clamp(20px,3cqw,29px);margin:1em 0 .5em}
+#app .reading-item{display:grid;grid-template-columns:clamp(58px,12cqw,115px) 1fr;gap:3cqw;padding:3cqw 0;border-bottom:1px solid #b98a4b60}
+#app .reading-mini{display:grid;place-items:center;aspect-ratio:2/3;border:1px solid #d0a15d;border-radius:7%;background:radial-gradient(#37234f,#0d0a21);color:#f5d38d;font-size:clamp(24px,5cqw,45px)}
+#app .reading-mini.reversed span{transform:rotate(180deg)}
+#app .reading-item h3{margin:0}
+#app .reading-item p{margin:.5em 0}
+#app .reading-summary-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5cqw;max-width:440px;margin:auto}
+#app .reading-again{display:block;margin:4cqw auto 0}
+@media(max-width:650px){#app.reading-active .draw-stage{padding-top:22cqw}#app.reading-active .draw-row{max-width:75%}}
 </style>
 </head>
 <body>
@@ -151,7 +167,7 @@
   </header>
 
   <section class="hero" aria-hidden="true"></section>
-<section class="draw-stage" aria-label="Расклад"><h2 class="draw-title">Твой расклад</h2><p class="draw-message" role="status"></p><div class="shuffle-stack" aria-hidden="true"></div><div class="draw-row" hidden></div><button class="spread-submit draw-interpret" type="button" hidden>Расшифровка расклада</button><dialog class="draw-detail"><div class="draw-detail-art"></div><h3></h3><button type="button" class="spread-submit">Закрыть</button></dialog></section>
+<section class="draw-stage" aria-label="Расклад"><h2 class="draw-title">Твой расклад</h2><p class="draw-message" role="status"></p><div class="shuffle-stack" aria-hidden="true"></div><div class="draw-row" hidden></div><button class="spread-submit draw-interpret" type="button" hidden>Расшифровка расклада</button><dialog class="draw-detail"><div class="draw-detail-art"></div><h3></h3><button type="button" class="spread-submit">Закрыть</button></dialog><section class="reading-panel" hidden><p class="reading-intro"></p><div class="reading-items"></div><h3>Общее послание расклада</h3><div class="reading-summary-cards"></div><p class="reading-summary"></p><button class="spread-submit reading-again" type="button">Задать ещё вопрос</button></section></section>
 
   <section class="welcome" aria-labelledby="welcome-title">
     <h2 id="welcome-title">Добро пожаловать!</h2>
@@ -204,19 +220,22 @@
  const suits=[['Жезлов','✦'],['Кубков','♧'],['Мечей','⚔'],['Пентаклей','✪']];
  const deck=major.map((name,i)=>({name,symbol:icons[i]})).concat(suits.flatMap(([suit,symbol])=>ranks.map(rank=>({name:rank+' '+suit,symbol}))));
  function unbiasedIndex(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}
- function chooseFive(){const pool=deck.slice();return Array.from({length:5},()=>pool.splice(unbiasedIndex(pool.length),1)[0])}
- let generation=0;const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ function chooseFive(){const pool=deck.slice();return Array.from({length:5},()=>({...pool.splice(unbiasedIndex(pool.length),1)[0],reversed:unbiasedIndex(2)===1}))}
+ let currentCards=[];let generation=0;const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(let i=0;i<6;i++){const c=document.createElement('div');c.className='shuffle-card';c.style.setProperty('--i',i);c.style.setProperty('--side',i%2?1:-1);stack.append(c)}
- function resetDraw(){generation++;app.classList.remove('draw-active');row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;message.textContent='';if(detail.open)detail.close()}
+ function resetDraw(){generation++;app.classList.remove('draw-active','reading-active');drawStage.querySelector('.reading-panel').hidden=true;row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;message.textContent='';if(detail.open)detail.close()}
  detail.querySelector('button').addEventListener('click',()=>detail.close());
  back.addEventListener('click',resetDraw);
- interpret.addEventListener('click',()=>{message.textContent='Расшифровка появится после подключения системы анализа.'});
- async function draw(){const run=++generation;const cards=chooseFive();app.classList.add('draw-active');drawTitle.textContent='Твой расклад';row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;const live=()=>run===generation;
+ const panel=drawStage.querySelector('.reading-panel');
+ function mini(item){const el=document.createElement('div');el.className='reading-mini'+(item.reversed?' reversed':'');const symbol=document.createElement('span');symbol.textContent=item.symbol;el.append(symbol);return el}
+ interpret.addEventListener('click',()=>{app.classList.add('reading-active');drawTitle.textContent='Расшифровка вашего расклада';interpret.hidden=true;panel.hidden=false;panel.querySelector('.reading-intro').textContent='Ваш вопрос: '+field.value.trim()+'. Ниже — структура будущей персональной расшифровки. Анализ пока не подключён.';const items=panel.querySelector('.reading-items'),summary=panel.querySelector('.reading-summary-cards');items.replaceChildren();summary.replaceChildren();for(const item of currentCards){const block=document.createElement('article');block.className='reading-item';const copy=document.createElement('div'),title=document.createElement('h3'),p=document.createElement('p');title.textContent=item.name+(item.reversed?' — перевёрнутая':'');p.textContent='Здесь появится трактовка этой карты применительно к вашему вопросу.';copy.append(title,p);block.append(mini(item),copy);items.append(block);summary.append(mini(item))}panel.querySelector('.reading-summary').textContent='Здесь появится итоговая расшифровка взаимосвязей всех пяти карт и их общего послания.';window.scrollTo({top:0,behavior:'smooth'})});
+ panel.querySelector('.reading-again').addEventListener('click',()=>{resetDraw();field.value='';resizeQuestion();window.scrollTo({top:0,behavior:'smooth'});field.focus({preventScroll:true})});
+ async function draw(){const run=++generation;const cards=chooseFive();currentCards=cards;app.classList.add('draw-active');drawTitle.textContent='Твой расклад';row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;const live=()=>run===generation;
  for(const phrase of ['Перемешиваем колоду…','Позволяем Вселенной выбрать свои символы…','Карты готовы раскрыть своё послание…']){message.textContent=phrase;await pause(reduced()?250:2500);if(!live())return}
  row.hidden=false;
  const origin=stack.getBoundingClientRect();stack.hidden=true;
- for(const item of cards){const card=document.createElement('button');card.type='button';card.className='draw-card';card.setAttribute('aria-label',item.name);card.disabled=true;const inner=document.createElement('span');inner.className='draw-card-inner';const backFace=document.createElement('span');backFace.className='draw-card-back';const face=document.createElement('span');face.className='draw-card-face';const symbol=document.createElement('span');symbol.className='draw-card-symbol';symbol.textContent=item.symbol;face.append(symbol);inner.append(backFace,face);const name=document.createElement('span');name.className='draw-card-name';name.textContent=item.name;card.append(inner,name);row.append(card);card.addEventListener('click',()=>{detail.querySelector('h3').textContent=item.name;detail.querySelector('.draw-detail-art').textContent=item.symbol;detail.showModal()})}
+ for(const item of cards){const card=document.createElement('button');card.type='button';card.className='draw-card'+(item.reversed?' is-reversed':'');card.setAttribute('aria-label',item.name+(item.reversed?', перевёрнутая':''));card.disabled=true;const inner=document.createElement('span');inner.className='draw-card-inner';const backFace=document.createElement('span');backFace.className='draw-card-back';const face=document.createElement('span');face.className='draw-card-face';const symbol=document.createElement('span');symbol.className='draw-card-symbol';symbol.textContent=item.symbol;face.append(symbol);inner.append(backFace,face);const name=document.createElement('span');name.className='draw-card-name';name.textContent=item.name+(item.reversed?' ↧':'');card.append(inner,name);row.append(card);card.addEventListener('click',()=>{detail.querySelector('h3').textContent=item.name+(item.reversed?' — перевёрнутая':'');detail.querySelector('.draw-detail-art').textContent=item.symbol;detail.querySelector('.draw-detail-art').style.transform=item.reversed?'rotate(180deg)':'none';detail.showModal()})}
  for(const card of row.children){const destination=card.getBoundingClientRect();card.classList.add('dealt');if(!reduced())card.animate([{transform:'translate('+((origin.left+origin.width/2)-(destination.left+destination.width/2))+'px,'+((origin.top+origin.height/2)-(destination.top+destination.height/2))+'px) rotate(-8deg) scale(.75)',opacity:0},{transform:'none',opacity:1}],{duration:675,easing:'cubic-bezier(.2,.7,.2,1)'});await pause(reduced()?100:680);if(!live())return}
  for(const card of row.children){card.classList.add('revealed');card.disabled=false;await pause(reduced()?100:680);if(!live())return}
  drawTitle.textContent='Твой расклад готов';message.textContent='';interpret.hidden=false;
