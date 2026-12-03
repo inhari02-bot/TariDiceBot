@@ -98,3 +98,13 @@
 #app .service-card:active{z-index:3;transform:scale(.99);filter:brightness(1.1)}
 #app .service-card:active::before{opacity:1}
 @media(prefers-reduced-motion:reduce){#app .service-card{transform:none!important;transition:none!important}}
+
+/* Mobile-only touch feedback, sustained even after a quick tap. */
+@media(max-width:650px){
+ #app .main-button:active,#app .main-button.touch-pulse{transform:none;filter:none;}
+ #app .main-button.touch-pulse::before{opacity:1;inset:12% 4%;clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);background:radial-gradient(ellipse,#fff5c6b0 0%,#ffd36750 45%,transparent 75%);background-size:100% 100%;animation:mobile-gold-pulse .4s ease-out both;}
+ #app .service-card:active,#app .service-card.touch-pulse{z-index:3;transform:scale(1.012);filter:brightness(1.08);}
+ #app .service-card.touch-pulse::before{opacity:1;}
+ @keyframes mobile-gold-pulse{0%{opacity:0;transform:scale(.97)}35%{opacity:1;transform:scale(1.015)}100%{opacity:0;transform:scale(1.03)}}
+}
+@media(prefers-reduced-motion:reduce){#app .main-button.touch-pulse::before{animation:none!important;opacity:0}#app .service-card.touch-pulse{transform:none!important}}
