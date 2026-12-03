@@ -48,3 +48,21 @@
   #app { min-height:0; }
   #app .main-button, #app .service-card { touch-action:manipulation; }
 }
+
+/* Interactive gold CTA — only the main spread button. */
+#app .main-button { isolation:isolate; overflow:visible; -webkit-tap-highlight-color:transparent; transition:filter .24s ease,transform .24s ease; }
+#app .main-button strong { position:relative; z-index:2; }
+#app .main-button::before { display:block;content:"";position:absolute;inset:22% 3% 24%;border:0;pointer-events:none;opacity:0;clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);background:linear-gradient(115deg,transparent 33%,rgba(255,249,224,.12) 42%,rgba(255,250,220,.72) 50%,rgba(255,236,156,.13) 58%,transparent 67%);background-size:260% 100%;background-position:100% 0;mix-blend-mode:screen;z-index:1; }
+#app .main-button::after {content:"";position:absolute;inset:23% 4% 25%;border-radius:40px;pointer-events:none;opacity:0;box-shadow:0 0 12px 3px #ffca58,0 0 28px 8px #ff9b253d;transition:opacity .2s;z-index:-1;}
+@media (hover:hover) and (pointer:fine) {
+ #app .main-button:hover { transform:scale(1.025);filter:brightness(1.12) saturate(1.06); }
+ #app .main-button:hover::before { opacity:1;animation:golden-cta-shine 1.05s ease-out both; }
+ #app .main-button:hover::after {opacity:.75;}
+}
+#app .main-button:active {transform:scale(.975);filter:brightness(1.2) saturate(1.12);}
+#app .main-button:active::before {opacity:1;animation:golden-cta-pulse .32s ease-out both;background:radial-gradient(ellipse,#fff4bc80,transparent 75%);background-size:100% 100%;}
+#app .main-button:active::after {opacity:1;}
+@media(max-width:650px){#app .main-button::before{inset:5% 0;clip-path:inset(0 round 30px)}#app .main-button::after{inset:6% 3%;border-radius:26px;}#app .main-button:active{transform:none;}}
+@keyframes golden-cta-shine {0%{background-position:100% 0;opacity:0}15%{opacity:1}85%{opacity:1}100%{background-position:0 0;opacity:0}}
+@keyframes golden-cta-pulse {0%{opacity:.2;transform:scale(.95)}40%{opacity:.9;transform:scale(1)}100%{opacity:.35;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){#app .main-button,#app .main-button::before,#app .main-button::after{animation:none!important;transition:none!important;transform:none!important}}
