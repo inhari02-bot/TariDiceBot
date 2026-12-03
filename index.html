@@ -315,6 +315,20 @@
 #app .year-stage .year-cycle>summary::after{color:#ffe1a1;font-size:22px}
 #app .year-stage .year-cycle>summary:focus-visible{outline:2px solid #fff0c6;outline-offset:3px}
 @media(max-width:650px){#app .year-stage .year-cycle>summary{min-height:76px;padding:16px 12px;gap:12px}#app .year-stage .year-cycle>summary .year-number{font-size:22px}}
+
+/* Shared birth city autocomplete. */
+#app .city-autocomplete{position:relative;min-width:0;width:100%}
+#app .city-autocomplete input[type=hidden]{display:none!important}
+#app .city-dropdown{position:absolute;top:100%;left:0;right:0;z-index:20;border:1px solid #c69a63;border-radius:9px;background:#19122e;box-shadow:0 8px 27px #080613c9;text-align:left;overflow:hidden;color:#f4cf96}
+#app .city-dropdown[hidden]{display:none!important}
+#app .city-dropdown [role=listbox]{max-height:240px;overflow:auto;overscroll-behavior:contain}
+#app .city-option{padding:10px 12px;cursor:pointer;border-bottom:1px solid #c59b5e25;line-height:1.3}
+#app .city-option:hover,#app .city-option[aria-selected=true]{background:#593c537a}
+#app .city-option strong{display:block;font:600 16px/1.35 Georgia,serif;color:#ffe0a3}
+#app .city-option small{display:block;font:13px/1.4 Georgia,serif;color:#e5c7e9;margin:3px 0 0;overflow-wrap:anywhere}
+#app .city-credit{padding:7px 10px;font:10px/1.4 system-ui,sans-serif;color:#b59abf}
+#app .city-empty{padding:10px 12px;font-size:14px;color:#e5c7e9}
+@media(max-width:650px){#app .compat-form .city-dropdown{width:min(80vw,290px);right:auto}#app .compat-form .compat-person:nth-child(2) .city-dropdown{right:0;left:auto}}
 </style>
 </head>
 <body>
@@ -365,6 +379,7 @@
 <script src="script.js?v=4544c4d"></script>
 <script src="astronomy.browser.min.js"></script>
 <script src="natal-engine.js?v=1"></script>
+<script src="city-autocomplete.js?v=1"></script>
 <script>
 (() => {
  const app=document.querySelector('#app'), start=app.querySelector('.main-button'), back=app.querySelector('.spread-back'), form=app.querySelector('.spread-form'), field=form.querySelector('textarea'), status=form.querySelector('.spread-status');
@@ -396,7 +411,7 @@
  for(const r of [118,91,58])make('circle',{cx:180,cy:180,r,opacity:.5});for(let i=0;i<12;i++){const [x,y]=point(i*30,118),[u,v]=point(i*30,58);make('path',{d:'M'+x+' '+y+'L'+u+' '+v,opacity:.35})}
  result.aspects.forEach(a=>{const [x,y]=point(a.p.lon,58),[u,v]=point(a.q.lon,58);make('path',{d:'M'+x+' '+y+'L'+u+' '+v,stroke:a.angle===90||a.angle===180?'#e4a2a7':'#b5b6ef',opacity:.55})});const used=[];planets.filter(p=>!p.uncertain).sort((a,b)=>a.lon-b.lon).forEach(p=>{let r=105;const [x,y]=point(p.lon,118);while(used.some(k=>Math.hypot(...point(p.lon,r).map((v,i)=>v-k[i]))<16)&&r>64)r-=16;const [u,v]=point(p.lon,r);used.push([u,v]);make('circle',{cx:x,cy:y,r:2,fill:'#f4cf96'});make('path',{d:'M'+x+' '+y+'L'+u+' '+v,opacity:.5});make('text',{x:u,y:v,'text-anchor':'middle','dominant-baseline':'central','font-size':14},p.symbol)});if(result.asc!==null){const [x,y]=point(result.asc,125);make('circle',{cx:x,cy:y,r:4,fill:'#f4cf96'});const [u,v]=point(result.asc,78);make('text',{x:u,y:v,'text-anchor':'middle','font-size':10},'ASC')}
  }
- natalForm.addEventListener('submit',async event=>{event.preventDefault();natalError.hidden=true;const run=++natalRun,values=new FormData(natalForm);let result;try{if(!window.NatalEngine)throw Error('Расчётный модуль не загрузился. Обновите страницу.');const city=values.get('city'),manual=['latitude','longitude','zone'].some(k=>String(values.get(k)||'').trim()),location=manual?{latitude:values.get('latitude')===''?NaN:Number(values.get('latitude')),longitude:values.get('longitude')===''?NaN:Number(values.get('longitude')),zone:values.get('zone').trim()}:NatalEngine.findCity(city);if(!location){natalForm.querySelector('.natal-location').open=true;throw Error('Город пока отсутствует в справочнике. Укажите координаты и часовой пояс места рождения.')}result=NatalEngine.calculate({date:values.get('date'),time:values.get('time'),unknown:values.has('unknown'),...location})}catch(error){natalError.textContent=error.message;natalError.hidden=false;return}natalIntro.hidden=true;natalForm.hidden=true;natalLoading.hidden=false;window.scrollTo({top:0,behavior:'smooth'});for(const phrase of ['Момент рождения среди звёзд…','Рассчитываем положения планет…','Подготавливаем вашу карту…']){natalLoading.querySelector('p').textContent=phrase;await new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?250:2100));if(run!==natalRun)return}natalLoading.hidden=true;natalResult.querySelector('.natal-name').textContent=values.get('name');natalResult.querySelector('.natal-birth').textContent=[values.get('date').split('-').reverse().join('.'),values.get('time')||'Время неизвестно',values.get('city')].join(' · ');renderNatal(result);natalResult.querySelectorAll('details').forEach((el,i)=>el.open=i===0);natalResult.hidden=false;window.scrollTo({top:0,behavior:'smooth'})});
+ natalForm.addEventListener('submit',async event=>{event.preventDefault();natalError.hidden=true;const run=++natalRun,values=new FormData(natalForm);let result;try{if(!window.NatalEngine)throw Error('Расчётный модуль не загрузился. Обновите страницу.');const city=values.get('city'),manual=['latitude','longitude','zone'].some(k=>String(values.get(k)||'').trim()),location=manual?{latitude:values.get('latitude')===''?NaN:Number(values.get('latitude')),longitude:values.get('longitude')===''?NaN:Number(values.get('longitude')),zone:values.get('zone').trim()}:(window.CityAutocomplete?.get(natalForm.elements.city)||NatalEngine.findCity(city));if(!location){natalForm.querySelector('.natal-location').open=true;throw Error('Город пока отсутствует в справочнике. Укажите координаты и часовой пояс места рождения.')}result=NatalEngine.calculate({date:values.get('date'),time:values.get('time'),unknown:values.has('unknown'),...location})}catch(error){natalError.textContent=error.message;natalError.hidden=false;return}natalIntro.hidden=true;natalForm.hidden=true;natalLoading.hidden=false;window.scrollTo({top:0,behavior:'smooth'});for(const phrase of ['Момент рождения среди звёзд…','Рассчитываем положения планет…','Подготавливаем вашу карту…']){natalLoading.querySelector('p').textContent=phrase;await new Promise(resolve=>setTimeout(resolve,matchMedia('(prefers-reduced-motion: reduce)').matches?250:2100));if(run!==natalRun)return}natalLoading.hidden=true;natalResult.querySelector('.natal-name').textContent=values.get('name');natalResult.querySelector('.natal-birth').textContent=[values.get('date').split('-').reverse().join('.'),values.get('time')||'Время неизвестно',values.get('city')].join(' · ');renderNatal(result);natalResult.querySelectorAll('details').forEach((el,i)=>el.open=i===0);natalResult.hidden=false;window.scrollTo({top:0,behavior:'smooth'})});
 
 
  const yearStage=app.querySelector('.year-stage'),yearForm=yearStage.querySelector('form'),yearIntro=yearStage.querySelector('.year-intro'),yearLoading=yearStage.querySelector('.year-loading'),yearResult=yearStage.querySelector('.year-result'),yearLink=app.querySelector('.service-card.forecast');
