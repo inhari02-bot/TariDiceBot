@@ -77,6 +77,14 @@
 #app .spread-counter{align-self:flex-end;margin-right:5%;font:12px/1 Georgia,serif;color:#d9b8df}
 #app .spread-form{gap:1.1cqw}
 @media(max-width:650px){#app .spread-form{gap:1.5cqw}#app .spread-submit{margin-top:1cqw}}
+/* Natural deck: each visible edge follows the exact silhouette of the Sun card. */
+#app .spread-deck-edge,#app.spread-open .spread-deck-edge{display:none}
+#app .spread-sun{filter:none;transform-origin:50% 27%;transition:transform .72s .65s cubic-bezier(.2,.7,.2,1)}
+#app.spread-open .spread-sun{transform:rotate(-3deg) scaleY(.92)}
+#app .spread-stack-layer{opacity:0;filter:brightness(.58) saturate(.82);transition:opacity .38s .85s,transform .72s .65s cubic-bezier(.2,.7,.2,1)}
+#app.spread-open .spread-stack-layer{opacity:1;transform:translate(calc(var(--depth)*.09cqw),calc(var(--depth)*.15cqw)) rotate(-3deg) scaleY(.92)}
+@media(max-width:650px){#app .spread-sun{transform-origin:50% 30.5%}#app.spread-open .spread-stack-layer{transform:translate(calc(var(--depth)*.13cqw),calc(var(--depth)*.19cqw)) rotate(-3deg) scaleY(.92)}}
+@media(prefers-reduced-motion:reduce){#app .spread-stack-layer{transition:none!important}}
 </style>
 </head>
 <body>
@@ -124,6 +132,8 @@
 <script>
 (() => {
  const app=document.querySelector('#app'), start=app.querySelector('.main-button'), back=app.querySelector('.spread-back'), form=app.querySelector('.spread-form'), field=form.querySelector('textarea'), status=form.querySelector('.spread-status');
+ const sun=app.querySelector('.spread-sun');
+ for(let depth=22;depth>=1;depth--){const layer=sun.cloneNode(false);layer.classList.add('spread-stack-layer');layer.style.setProperty('--depth',depth);sun.before(layer)}
  const svg=app.querySelector('.spread-scene svg'); let seed=89;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  for(let i=0;i<220;i++){const star=document.createElementNS('http://www.w3.org/2000/svg','circle');star.setAttribute('cx',rand()*1000);star.setAttribute('cy',rand()*1600);star.setAttribute('r',.45+rand()*1.8);star.setAttribute('fill',i%5===0?'#f5ca83':'#d9c5ff');star.setAttribute('opacity',.15+rand()*.7);svg.append(star)}
