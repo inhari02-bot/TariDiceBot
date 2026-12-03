@@ -60,6 +60,19 @@
 #app .spread-submit{margin-top:3cqw;width:85%;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){#app .spread-scene,#app .spread-layer,#app .header h1{transition:none!important}#app .spread-form{animation:none!important}}
+
+/* A thick, slightly reclining deck; keep the original Sun artwork on top. */
+#app .spread-deck-edge{left:42.35%;top:18%;width:15.1%;height:18.25%;border-radius:5px;border:1px solid #a77b45;background:linear-gradient(90deg,#261c35,#b18b51 5%,#3b2c49 12%,#22172f 90%,#bc9257);box-shadow:none;transform-origin:center;transform:translate(1.1cqw,1.5cqw) rotate(-7deg) skewX(-5deg) scaleY(.82);overflow:visible}
+#app .spread-deck-edge::before{content:"";position:absolute;inset:0 -1.35cqw -1.75cqw 0;border-radius:5px;background:repeating-linear-gradient(0deg,#241a30 0 1px,#b48d54 1px 2px,#49384a 2px 3px);border:1px solid #d0a464;box-shadow:0 7px 15px #0009,0 0 18px #efbb6850;z-index:-1}
+#app .spread-sun{transform-origin:50% 27%;transition:transform .7s .65s cubic-bezier(.2,.7,.2,1)}
+#app.spread-open .spread-sun{transform:rotate(-7deg) skewX(-5deg) scaleY(.82)}
+@media(max-width:650px){
+#app .spread-deck-edge{left:38.5%;top:22%;width:21%;height:16.5%;transform:translate(1.6cqw,2.2cqw) rotate(-7deg) skewX(-5deg) scaleY(.82)}
+#app .spread-deck-edge::before{inset:0 -2cqw -2.5cqw 0}
+#app .spread-sun{transform-origin:50% 30.5%}
+}
+@media(prefers-reduced-motion:reduce){#app .spread-sun,#app .spread-deck-edge{transition:none!important}}
+
 </style>
 </head>
 <body>
