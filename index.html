@@ -113,7 +113,7 @@
 #app .draw-message{min-height:2.5em;font:400 clamp(17px,2.8cqw,26px)/1.3 Georgia,serif;color:#e8c8ed;margin:0}
 #app .shuffle-stack{position:relative;width:clamp(72px,14cqw,135px);aspect-ratio:2/3;margin:5cqw auto 3cqw;perspective:1000px}
 #app .shuffle-card,#app .draw-card-back{background:var(--tarot-back) center/100% 100% no-repeat;border-radius:7%;box-shadow:0 2px 7px #0009}
-#app .shuffle-card{position:absolute;inset:0;transform-origin:center;animation:tarot-shuffle 2.5s infinite ease-in-out;animation-delay:calc(var(--i)*-.17s)}
+#app .shuffle-card{position:absolute;inset:0;transform-origin:center;animation:tarot-shuffle 2.2s infinite ease-in-out;animation-delay:calc(var(--i)*-.17s)}
 @keyframes tarot-shuffle{0%,100%{transform:translate(0,0) rotate(0deg)}32%{transform:translate(calc(var(--side)*40%),-9%) rotate(calc(var(--side)*18deg))}65%{transform:translate(calc(var(--side)*-23%),5%) rotate(calc(var(--side)*-10deg))}}
 #app .draw-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.4cqw;max-width:760px;margin:5cqw auto 3cqw;perspective:1100px}
 #app .draw-card{min-width:0;opacity:0;position:relative;display:flex;flex-direction:column;gap:.8cqw;align-items:center;background:none;border:0;color:#f2cc84;padding:0;cursor:pointer}
@@ -213,12 +213,12 @@
  back.addEventListener('click',resetDraw);
  interpret.addEventListener('click',()=>{message.textContent='Расшифровка появится после подключения системы анализа.'});
  async function draw(){const run=++generation;const cards=chooseFive();app.classList.add('draw-active');drawTitle.textContent='Твой расклад';row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;const live=()=>run===generation;
- for(const phrase of ['Перемешиваем колоду…','Позволяем Вселенной выбрать свои символы…','Карты готовы раскрыть своё послание…']){message.textContent=phrase;await pause(reduced()?250:3300);if(!live())return}
+ for(const phrase of ['Перемешиваем колоду…','Позволяем Вселенной выбрать свои символы…','Карты готовы раскрыть своё послание…']){message.textContent=phrase;await pause(reduced()?250:2750);if(!live())return}
  row.hidden=false;
  const origin=stack.getBoundingClientRect();stack.hidden=true;
  for(const item of cards){const card=document.createElement('button');card.type='button';card.className='draw-card';card.setAttribute('aria-label',item.name);card.disabled=true;const inner=document.createElement('span');inner.className='draw-card-inner';const backFace=document.createElement('span');backFace.className='draw-card-back';const face=document.createElement('span');face.className='draw-card-face';const symbol=document.createElement('span');symbol.className='draw-card-symbol';symbol.textContent=item.symbol;face.append(symbol);inner.append(backFace,face);const name=document.createElement('span');name.className='draw-card-name';name.textContent=item.name;card.append(inner,name);row.append(card);card.addEventListener('click',()=>{detail.querySelector('h3').textContent=item.name;detail.querySelector('.draw-detail-art').textContent=item.symbol;detail.showModal()})}
- for(const card of row.children){const destination=card.getBoundingClientRect();card.classList.add('dealt');if(!reduced())card.animate([{transform:'translate('+((origin.left+origin.width/2)-(destination.left+destination.width/2))+'px,'+((origin.top+origin.height/2)-(destination.top+destination.height/2))+'px) rotate(-8deg) scale(.75)',opacity:0},{transform:'none',opacity:1}],{duration:800,easing:'cubic-bezier(.2,.7,.2,1)'});await pause(reduced()?100:850);if(!live())return}
- for(const card of row.children){card.classList.add('revealed');card.disabled=false;await pause(reduced()?100:850);if(!live())return}
+ for(const card of row.children){const destination=card.getBoundingClientRect();card.classList.add('dealt');if(!reduced())card.animate([{transform:'translate('+((origin.left+origin.width/2)-(destination.left+destination.width/2))+'px,'+((origin.top+origin.height/2)-(destination.top+destination.height/2))+'px) rotate(-8deg) scale(.75)',opacity:0},{transform:'none',opacity:1}],{duration:720,easing:'cubic-bezier(.2,.7,.2,1)'});await pause(reduced()?100:730);if(!live())return}
+ for(const card of row.children){card.classList.add('revealed');card.disabled=false;await pause(reduced()?100:730);if(!live())return}
  drawTitle.textContent='Твой расклад готов';message.textContent='';interpret.hidden=false;
  }
  form.addEventListener('submit',e=>{e.preventDefault();if(!field.value.trim()){field.focus();return}draw()});
