@@ -356,6 +356,13 @@
 #app .profile-delete{border:0;background:none;color:#c5a3cd;font:14px Georgia,serif;text-decoration:underline;cursor:pointer;padding:10px 0}
 #app .profile-privacy{font-size:12px;color:#bca2c9}
 @media(max-width:650px){#app .profile-trigger{top:2.3%;right:5%;width:34px;height:34px}}
+
+/* Visible profile entry, without the unused mobile menu. */
+#app .profile-trigger{z-index:7;border:1px solid #fff0b7;background:linear-gradient(145deg,#fff0b7 0%,#e9bc6b 52%,#b77e39 100%);color:#26142f;box-shadow:0 0 0 3px #26142fb0,0 0 16px #f0c47775,inset 0 1px 1px #fff5d8;transition:box-shadow .2s,transform .2s}
+#app .profile-trigger svg{stroke-width:2}
+#app .profile-trigger:hover{box-shadow:0 0 0 3px #26142fb0,0 0 23px #ffd587a0;transform:scale(1.04)}
+#app .profile-trigger:focus-visible{outline:2px solid #fff4ce;outline-offset:4px}
+@media(max-width:650px){#app .header .mobile-menu{display:none!important}#app .profile-trigger{width:40px;height:40px;right:5%;top:2.3%;padding:7px}}
 </style>
 </head>
 <body>
