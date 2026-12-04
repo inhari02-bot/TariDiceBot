@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {createHistory} from './history.mjs';
+import {historyApi} from './history-api.mjs';
+test('isolated histories, consent, memory and authenticated read-only API',()=>{
+  const s=createHistory({path:':memory:',key:randomBytes(32)});
+  const a=s.verifiedLogin('vk','one'), b=s.verifiedLogin('vk','two');
+  const x=s.authenticate(a.token), y=s.authenticate(b.token);
+  assert.notEqual(x,y);assert.equal(s.authenticate('bogus'),null);
+  assert.throws(()=>s.append(x,{service:'tarot',result:'secret'}));
+  s.consent(x,{history:true,memory:true,version:'test'});
+  s.consent(y,{history:true,memory:true,version:'test'});
+  const id=s.append(x,{service:'tarot',question:'private',result:'reading'});
+  assert.equal(s.get(x,id).question,'private');
+  assert.equal(s.get(y,id),null);assert.equal(s.list(y).length,0);
+  s.updateMemory(x,'private context');assert.equal(s.getMemory(y),null);
+  assert.equal(s.context(x).memory.summary,'private context');
+  const call=(token,url,method='GET')=>{let status,body;historyApi(s,{method,url,headers:{cookie:'__Host-tr_session='+token}}, {writeHead(n){status=n},end(v){body=JSON.parse(v)}});return {status,body}};
+  assert.equal(call('', '/api/history').status,401);
+  assert.equal(call(b.token,'/api/history/'+id).status,404);
+  assert.equal(call(a.token,'/api/history/'+id,'DELETE').status,405);
+  assert.equal(call(a.token,'/api/history/'+id).body.result,'reading');
+  s.consent(x,{history:true,memory:false,version:'test'});assert.throws(()=>s.context(x));
+  s.eraseProfile(x);assert.equal(s.authenticate(a.token),null);
+  s.close();
+});
