@@ -25,3 +25,18 @@ test('isolated histories, consent, memory and authenticated read-only API',()=>{
   s.eraseProfile(x);assert.equal(s.authenticate(a.token),null);
   s.close();
 });
+
+test('natal chart storage, owner isolation and explicit personalization',()=>{
+ const s=createHistory({path:':memory:',key:randomBytes(32)});const a=s.authenticate(s.verifiedLogin('vk','a').token),b=s.authenticate(s.verifiedLogin('vk','b').token);
+ const birth={date:'2000-01-01',time:'12:00',unknown:false,city:'Москва',zone:'Europe/Moscow',latitude:55.75,longitude:37.62};
+ const chart={unknown:false,asc:0,mc:90,planets:['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto'].map((id,i)=>({id,lon:i*30,house:i+1}))};
+ const self={kind:'self',name:'Анна',birth,chart};
+ assert.throws(()=>s.saveChart(a,self));s.chartConsent(a,{storage:true,personalization:true,version:'v1'});s.chartConsent(b,{storage:true,personalization:true,version:'v1'});
+ const id=s.saveChart(a,self);assert.equal(s.saveChart(a,self),id);assert.equal(s.getChart(b,id),null);
+ const other={...self,kind:'other',name:'Александр',relationship:'друг'};assert.throws(()=>s.saveChart(a,other));const oid=s.saveChart(a,{...other,thirdPartyPermission:true});
+ assert.equal(s.suggestCharts(a,'Что думает Александр?')[0].id,oid);assert.equal(s.suggestCharts(a,'Что ждать от Александра?')[0].id,oid);assert.equal(s.suggestCharts(b,'Александр').length,0);
+ assert.equal(s.chartContext(a,{useSelf:true}).others.length,0);assert.equal(s.chartContext(a,{useSelf:true,confirmedOtherIds:[oid]}).others.length,1);assert.throws(()=>s.chartContext(b,{confirmedOtherIds:[oid]}));
+ assert.equal(s.deleteChart(b,oid),false);assert.equal(s.deleteChart(a,oid),true);
+ s.chartConsent(a,{storage:true,personalization:false,version:'v2'});assert.throws(()=>s.chartContext(a));assert.equal(s.getChart(a,id).name,'Анна');
+ s.chartConsent(a,{storage:false,personalization:false,version:'v3'});s.chartConsent(a,{storage:true,personalization:true,version:'v4'});assert.equal(s.listCharts(a).length,0);s.close();
+});
