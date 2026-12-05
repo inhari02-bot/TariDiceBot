@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createService} from './http.mjs';
+import {randomBytes} from 'node:crypto';
+test('site -> bot -> session -> same account status; replay and CSRF fail',async t=>{
+ const origin='https://example.invalid',secret='w'.repeat(40),calls=[];
+ const {server,accounts}=createService({siteUrl:origin+'/',token:'test',webhookSecret:secret,dbPath:':memory:',documents:{agreement:{version:'1',url:origin+'/terms'},privacyConsent:{version:'1',url:origin+'/consent'}},fetchImpl:async(url,req)=>{const method=url.split('/').at(-1);calls.push({method,body:JSON.parse(req.body)});return {ok:true,json:async()=>({ok:true,result:method==='getChatMember'?{status:'member'}:{}})}}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>{server.close();accounts.close()});
+ const base='http://127.0.0.1:'+server.address().port;
+ const post=(p,b,headers={})=>fetch(base+p,{method:'POST',headers:{origin,'content-type':'application/json',...headers},body:JSON.stringify(b)});
+ const browserSecret=randomBytes(32).toString('base64url');
+ assert.equal((await post('/api/auth/start',{provider:'telegram',purpose:'login',browserSecret},{origin:'https://evil.invalid'})).status,403);
+ const start=await (await post('/api/auth/start',{provider:'telegram',purpose:'login',browserSecret})).json();
+ const finish=()=>post('/api/auth/finish',{code:start.code,browserSecret});
+ assert.equal((await finish()).status,409);
+ const webhook=update=>post('/api/telegram/webhook',update,{'x-telegram-bot-api-secret-token':secret});
+ const chat={id:123,type:'private'},from={id:123};
+ await webhook({message:{chat,from,text:'/start '+start.code}});
+ for(const action of ['check','agreement','privacy','confirm'])assert.equal((await webhook({callback_query:{id:action,from,message:{chat},data:action+':'+start.code}})).status,200);
+ assert.equal((await post('/api/auth/finish',{code:start.code,browserSecret:'x'.repeat(43)})).status,409);
+ const response=await finish();assert.equal(response.status,200);const cookie=response.headers.get('set-cookie');assert.match(cookie,/HttpOnly; SameSite=Strict/);
+ const a=(await response.json()).account;assert.equal(a.plan,'trial');assert.equal(a.limits.tarot,3);
+ assert.equal((await finish()).status,409);
+ const me=await (await fetch(base+'/api/me',{headers:{cookie:cookie.split(';')[0]}})).json();assert.equal(me.account.id,a.id);
+ await webhook({callback_query:{id:'access',from,message:{chat},data:'access'}});assert.match(calls.at(-1).body.text,/Пробный режим/);
+ assert.equal(accounts.identity('telegram','123'),a.id);
+ await post('/api/logout',{}, {cookie:cookie.split(';')[0]});assert.equal((await (await fetch(base+'/api/me',{headers:{cookie:cookie.split(';')[0]}})).json()).account,null);
+});
