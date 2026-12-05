@@ -62,7 +62,7 @@
  // Only approved artwork is referenced. Keep all 78 cards in the existing unbiased draw.
  const suitKeys=['wands','cups','swords','pentacles'];
  const rankKeys=['01','02','03','04','05','06','07','08','09','10','page','knight','queen','king'];
- const unavailableArt=new Set(['swords-knight','swords-queen','swords-king']);
+ const unavailableArt=new Set();
  const makeCard=(name,symbol,id)=>({name,symbol,id,art:unavailableArt.has(id)?null:'assets/tarot/'+id+'.webp'});
  const deck=major.map((name,i)=>makeCard(name,icons[i],'major-'+String(i).padStart(2,'0'))).concat(suits.flatMap(([suit,symbol],i)=>ranks.map((rank,j)=>makeCard(rank+' '+suit,symbol,suitKeys[i]+'-'+rankKeys[j]))));
  function renderCardArt(container,item,symbolClass=''){
