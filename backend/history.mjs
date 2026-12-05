@@ -119,6 +119,7 @@ export function createHistory({path, key}) {
       requireChart(owner,'storage');
       if(!['self','other'].includes(kind)||kind==='other'&&thirdPartyPermission!==true)throw new TypeError('Consent required for third-party chart');
       const payload=validateChart({name,relationship,birth,chart,kind});
+      if(kind==='other'&&db.prepare("SELECT COUNT(*) AS n FROM natal_charts WHERE profile_id=? AND kind='other'").get(owner).n>=6)throw new Error('Saved chart limit reached');
       const existing=kind==='self'?db.prepare("SELECT id FROM natal_charts WHERE profile_id=? AND kind='self'").get(owner):null;
       const id=existing?.id||randomUUID();
       db.prepare('INSERT INTO natal_charts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at,payload=excluded.payload').run(id,owner,kind,Date.now(),seal(owner,id,payload));
