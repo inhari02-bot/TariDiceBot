@@ -19,6 +19,10 @@ export function createHistory({path, key}) {
     CREATE TABLE IF NOT EXISTS permissions(profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, history INTEGER NOT NULL DEFAULT 0, memory INTEGER NOT NULL DEFAULT 0, version TEXT NOT NULL, accepted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, service TEXT NOT NULL, created_at INTEGER NOT NULL, payload TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS history_owner ON entries(profile_id,created_at DESC,id DESC);
+    CREATE TABLE IF NOT EXISTS chart_permissions(profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, storage INTEGER NOT NULL, personalization INTEGER NOT NULL, version TEXT NOT NULL, accepted_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS natal_charts(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('self','other')), created_at INTEGER NOT NULL, payload TEXT NOT NULL);
+    CREATE UNIQUE INDEX IF NOT EXISTS natal_self_unique ON natal_charts(profile_id) WHERE kind='self';
+    CREATE INDEX IF NOT EXISTS natal_charts_owner ON natal_charts(profile_id,created_at DESC);
     CREATE TABLE IF NOT EXISTS memories(profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, updated_at INTEGER NOT NULL, payload TEXT NOT NULL);
   `);
   const seal=(owner,id,value)=>{
@@ -34,6 +38,22 @@ export function createHistory({path, key}) {
   };
   const permission=id=>db.prepare('SELECT history,memory FROM permissions WHERE profile_id=?').get(id);
   const requirePermission=(id,kind)=>{if(permission(id)?.[kind]!==1)throw new Error('Consent required')};
+  const requireChart=(id,kind)=>{const row=db.prepare('SELECT storage,personalization FROM chart_permissions WHERE profile_id=?').get(id);if(row?.[kind]!==1)throw new Error('Chart consent required')};
+  const normalizeName=value=>value.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
+  const validateChart=({name,relationship,birth,chart,kind})=>{
+    const cleanName=text(name,100).trim();if(!cleanName)throw new TypeError('Invalid name');
+    if(!birth||!chart||typeof birth.unknown!=='boolean'||chart.unknown!==birth.unknown)throw new TypeError('Invalid chart');
+    const date=text(birth.date,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)throw new TypeError('Invalid birth date');
+    const time=birth.unknown?'':text(birth.time,5);if(!birth.unknown&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new TypeError('Invalid birth time');
+    const zone=text(birth.zone,100);try{new Intl.DateTimeFormat('en',{timeZone:zone})}catch{throw new TypeError('Invalid zone')}
+    const latitude=birth.latitude,longitude=birth.longitude;if(!Number.isFinite(latitude)||Math.abs(latitude)>=89.9||!Number.isFinite(longitude)||Math.abs(longitude)>180)throw new TypeError('Invalid coordinates');
+    const allowed=new Set(['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto']);
+    if(!Array.isArray(chart.planets)||chart.planets.length!==10||new Set(chart.planets.map(p=>p.id)).size!==10)throw new TypeError('Invalid planets');
+    const angle=v=>Number.isFinite(v)&&v>=0&&v<360;
+    const planets=chart.planets.map(p=>{if(!allowed.has(p.id)||!angle(p.lon)||(!birth.unknown&&(!Number.isInteger(p.house)||p.house<1||p.house>12)))throw new TypeError('Invalid planet');return {id:p.id,lon:p.lon,sign:Math.floor(p.lon/30),house:birth.unknown?null:p.house,uncertain:birth.unknown&&p.uncertain===true}});
+    if(!birth.unknown&&(!angle(chart.asc)||!angle(chart.mc)))throw new TypeError('Invalid angles');
+    return {name:cleanName,relationship:kind==='self'?'':text(relationship,100).trim(),birth:{date,time,unknown:birth.unknown,city:text(birth.city,200),zone,latitude,longitude},chart:{unknown:birth.unknown,planets,asc:birth.unknown?null:chart.asc,mc:birth.unknown?null:chart.mc}};
+  };
   return {
     // Call only after provider identity is cryptographically verified by the server.
     verifiedLogin(provider,subject) {
@@ -88,6 +108,47 @@ export function createHistory({path, key}) {
     context(owner){
       requirePermission(owner,'memory');
       return {memory:this.getMemory(owner),recent:this.list(owner,{limit:5}).map(r=>this.get(owner,r.id))};
+    },
+    // Server-only operations: call after verified authentication and explicit consent.
+    chartConsent(owner,{storage,personalization,version}){
+      if(typeof storage!=='boolean'||typeof personalization!=='boolean'||(personalization&&!storage)||!text(version,80).trim())throw new TypeError('Invalid chart consent');
+      db.prepare('INSERT INTO chart_permissions VALUES(?,?,?,?,?) ON CONFLICT(profile_id) DO UPDATE SET storage=excluded.storage,personalization=excluded.personalization,version=excluded.version,accepted_at=excluded.accepted_at').run(owner,Number(storage),Number(personalization),version,Date.now());
+      if(!storage)db.prepare('DELETE FROM natal_charts WHERE profile_id=?').run(owner);
+    },
+    saveChart(owner,{kind,name,relationship='',birth,chart,thirdPartyPermission=false}){
+      requireChart(owner,'storage');
+      if(!['self','other'].includes(kind)||kind==='other'&&thirdPartyPermission!==true)throw new TypeError('Consent required for third-party chart');
+      const payload=validateChart({name,relationship,birth,chart,kind});
+      const existing=kind==='self'?db.prepare("SELECT id FROM natal_charts WHERE profile_id=? AND kind='self'").get(owner):null;
+      const id=existing?.id||randomUUID();
+      db.prepare('INSERT INTO natal_charts VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET created_at=excluded.created_at,payload=excluded.payload').run(id,owner,kind,Date.now(),seal(owner,id,payload));
+      return id;
+    },
+    getChart(owner,id){
+      requireChart(owner,'storage');text(id,64);
+      const r=db.prepare('SELECT * FROM natal_charts WHERE profile_id=? AND id=?').get(owner,id);
+      return r?{id:r.id,kind:r.kind,created_at:r.created_at,...open(owner,r.id,r.payload)}:null;
+    },
+    listCharts(owner){
+      requireChart(owner,'storage');
+      return db.prepare('SELECT * FROM natal_charts WHERE profile_id=? ORDER BY created_at DESC LIMIT 100').all(owner).map(r=>{const p=open(owner,r.id,r.payload);return {id:r.id,kind:r.kind,name:p.name,relationship:p.relationship,created_at:r.created_at}});
+    },
+    deleteChart(owner,id){
+      text(id,64);return db.prepare('DELETE FROM natal_charts WHERE profile_id=? AND id=?').run(owner,id).changes===1;
+    },
+    // Names are suggestions only. Never use another person's chart without explicit confirmation.
+    suggestCharts(owner,question){
+      requireChart(owner,'personalization');const words=normalizeName(text(question,2000));
+      return this.listCharts(owner).filter(c=>c.kind==='other'&&normalizeName(c.name).split(' ').some(n=>n.length>=3&&words.split(' ').some(w=>w===n||(n.length>=4&&['а','у','ом','е','ы','и','ой','ю','я','ем'].some(s=>w===n+s)))));
+    },
+    chartContext(owner,{useSelf=false,confirmedOtherIds=[]}={}){
+      requireChart(owner,'personalization');
+      if(typeof useSelf!=='boolean'||!Array.isArray(confirmedOtherIds)||confirmedOtherIds.length>5)throw new TypeError('Invalid chart selection');
+      const self=useSelf?this.listCharts(owner).find(c=>c.kind==='self'):null;
+      const compact=c=>({kind:c.kind,relationship:c.relationship,chart:c.chart});
+      const others=[...new Set(confirmedOtherIds)].map(id=>this.getChart(owner,id));
+      if(others.some(c=>!c||c.kind!=='other'))throw new TypeError('Invalid chart selection');
+      return {self:self?compact(this.getChart(owner,self.id)):null,others:others.map(compact)};
     },
     // Restricted privacy-service operation after verified request and retention review.
     eraseProfile(owner){db.prepare('DELETE FROM profiles WHERE id=?').run(owner)},
