@@ -446,6 +446,13 @@
 #app .header p{font-size:1.7cqw}
 #app .welcome .welcome-copy{font-size:clamp(11px,1.6cqw,15px);line-height:1.25}
 @media(max-width:650px){#app .header p{font-size:2.65cqw}#app .welcome .welcome-copy{font-size:2.5cqw}}
+
+/* Approved illustrated tarot deck: preserve the original card proportions. */
+#app .has-card-art{padding:0;overflow:hidden;box-shadow:none}
+#app .has-card-art .tarot-card-image{display:block;width:100%;height:100%;object-fit:contain;border-radius:inherit;min-height:0;min-width:0}
+#app .year-card-art.has-card-art::before{display:none}
+#app .is-reversed .draw-card-face .tarot-card-image,#app .reading-mini.reversed .tarot-card-image{transform:rotate(180deg)}
+#app .draw-detail-art.has-card-art{width:min(78vw,360px);max-height:62vh;aspect-ratio:2/3}
 </style>
 </head>
 <body>
@@ -502,7 +509,7 @@
 <script src="city-autocomplete.js?v=2" integrity="sha384-bUIaSj6JRBNTKfcbCHnSM0VVujYNioGovsHMM66qpat/F68MmloKs0iQg3UdlpZW"></script>
 
 
-<script src="app.js?v=security1" integrity="sha384-6MqelwMe9BibcxWLCRA24K5H+b9nu3JeQNUP/GsCYBkGjYioNYWcfjxlyCK0G8Ct"></script>
+<script src="app.js?v=tarot-deck1" integrity="sha384-+hyg808cv+O0PYuTIep8axkZin9kPAlDH5NM9/KnkSb8pVR+5A+aH2HM8/i11GyX"></script>
 <script src="history-viewer.js?v=1" integrity="sha384-hQfPIi5VidhD8eLzTIm2AoOEr7sBURub84ek2l00MLwqMiMPzWi63HhwrFnglEUG"></script>
 </body>
 </html>

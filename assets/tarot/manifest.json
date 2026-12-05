@@ -1,0 +1,452 @@
+{
+  "major-00": {
+    "source": "Шут.png",
+    "sha256": "8df6218bc8abc0784831bcc22299d8b58abf075cd93a9579a34d58cca902c8cc",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-01": {
+    "source": "exec-d90b067d-99e8-421c-9176-c1f7815a31a4.png",
+    "sha256": "80f0366e7bb54e30964220c0be38d94de69e980c2296fc84ddb4d84fa76cd4c0",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-02": {
+    "source": "exec-12096c21-b021-4a16-b83c-523dd8e8b820.png",
+    "sha256": "f13ace82fd2f23350ca62f27b0ca03cb8d2791826f3d100795086c4031cd7fa4",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-03": {
+    "source": "exec-5b67c73c-7b43-41ce-b63b-b86d8621b6bb.png",
+    "sha256": "7e8313559d11f88520592fc5aad196aa062a5594c30cda74014b35ce4bb057b5",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-04": {
+    "source": "exec-d8f22562-b50b-4ba4-9a4b-0fd848f59889.png",
+    "sha256": "5f0f391503012b1ebf500ee6688705d4b50db86486a4929db6bd412945797b9d",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-05": {
+    "source": "exec-29e6697a-9059-473f-85f1-9256a3bc76e5.png",
+    "sha256": "cb2c145dfac810808e22c1d100062cd2d35d78a520905b5f3aae57b39206ed18",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-06": {
+    "source": "exec-0f26db72-6b7a-45f5-9797-200d9bf121a8.png",
+    "sha256": "513bf344b3d13013dee67f6cdbee8543f99c706fec070bd93dbab07c43ca92e9",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-07": {
+    "source": "exec-edcf66b5-ed80-416e-83e6-f10e3ae2b604.png",
+    "sha256": "0530967b98470fbdd4c4fd3d806b99560f11da96748bec66b175cb15e69d8e8d",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-08": {
+    "source": "exec-182df993-a854-46e5-a20a-42916c303abc.png",
+    "sha256": "908f4ecec2ec2f9b05fafe7e0f25ac3236cbb5ea83f8b13e7a31d085f4806cc4",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-09": {
+    "source": "exec-aafc4ef5-813f-471a-a77d-f073e09ab6a1.png",
+    "sha256": "3e84cfd1abf298becd494e06c3369776df0ff8d18c9a13a820fbb37d11dbd102",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-10": {
+    "source": "exec-8aa0ccde-d89d-4b02-a8fd-e078bd9e811f.png",
+    "sha256": "94bb7b12f1768a002d7b536789104b26347074ae024b8775527d8fce57b396d4",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-11": {
+    "source": "exec-3c2594a6-66ab-4a6d-b35a-50f3292abab7.png",
+    "sha256": "e5c311ef31140f07abbaadb7b86d952af4d45ef5792309250a1bfd427f32e2cd",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-12": {
+    "source": "exec-c98d9c88-39e6-4c07-81d7-d4e6c8de6f6a.png",
+    "sha256": "1195bcb51a4e85e5ec48d10fbd04d4ecee1fa4edc5ca8beb5ae1992b04d3fa89",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-13": {
+    "source": "exec-37a21745-fc54-4fe9-be77-77ca2fc87ead.png",
+    "sha256": "13189a656b98e6c28ea50377ee38a90e698553368523736f8b28fd717cb37ab8",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-14": {
+    "source": "exec-a1606983-bf95-4a03-a51b-d950ed93bd77.png",
+    "sha256": "662f2e6703ea3a86d3b7f6db30c94745cf797b874f7ad1927fac08873409f1ae",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-15": {
+    "source": "exec-04b357a3-4d9f-4105-bfa9-2f9ef0394bdc.png",
+    "sha256": "1da2c2b32b2573c52deb0609769d4cd6faa50e126694fd0ad52992c31d55f262",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-16": {
+    "source": "exec-b7650bc6-8730-47d5-af90-fa31056924d5.png",
+    "sha256": "b1db4ccc0632a43f354fba57a9ff5b9c034133ad44c486a302a068d640ae6f5a",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-17": {
+    "source": "exec-1e970c01-046e-4306-89dc-b429cc26589d.png",
+    "sha256": "8c90b66484716b05428fa2aae6a33cc4b4553507a4ed9303dd7db569a192e6b8",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-18": {
+    "source": "exec-323d24d9-180b-4028-a5db-895fd4c84a43.png",
+    "sha256": "2419dc0f47d9f283d52774cbbf283faea9102ccd2338a6cff6c99b2bbdcb240b",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-19": {
+    "source": "exec-e34f6ba1-d416-45a4-a815-0163b3843675.png",
+    "sha256": "498336cdb1d6bf04740ac3214306af65b0ef5530434719a253f6ead411a84666",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-20": {
+    "source": "exec-187cfd25-ab4a-4c6f-99e0-f273e5c937a9.png",
+    "sha256": "25f6bd8cf283396795e8aaa8131c56fd7d19b55ab645e556cb8d7ef8a5cf70ee",
+    "width": 1024,
+    "height": 1536
+  },
+  "major-21": {
+    "source": "exec-a6da7e73-1a26-4005-a29e-f3b44ac72835.png",
+    "sha256": "cb70804a606d831bd1b5aa61a49c850a9f5f68d6d7368524e262b6af70234ff5",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-01": {
+    "source": "wands_01.png",
+    "sha256": "a746c154e8ea8eccaf63008a117cecac065abbf17f94152226e257c38c7ebab3",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-02": {
+    "source": "wands_02.png",
+    "sha256": "770878c06e86a6f322e621bfaf8f078c7d0b27985e862cfaf7693b4cd6e422c0",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-03": {
+    "source": "wands_03.png",
+    "sha256": "bc4a8e5d29a8dc2258efd3e06272433b854840a897aa9efeebf73a7075740d30",
+    "width": 1024,
+    "height": 1520
+  },
+  "wands-04": {
+    "source": "wands_04.png",
+    "sha256": "b429cebe4f71343f6ba70b409d5f05fd849695faf2c6f58ceae49a1ea43033f9",
+    "width": 1024,
+    "height": 1520
+  },
+  "wands-05": {
+    "source": "wands_05.png",
+    "sha256": "b712389d2fbe41e7e259e051fbfd184ac45e1db547f4b917f036c6f4ce997aa7",
+    "width": 1024,
+    "height": 1520
+  },
+  "wands-06": {
+    "source": "wands_06.png",
+    "sha256": "5af101c0428d63531b3d91fea292fcecc438f8aaaa13f6c6f53c64f47601e01f",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-07": {
+    "source": "wands_07.png",
+    "sha256": "4046f29be71e47c9dba2b3a43f814ddaeee25dc748a9885ffbc033f7240f7db4",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-08": {
+    "source": "wands_08.png",
+    "sha256": "28fa239751e686c3837df2db29f5d8c0f6ffc6302d0bef7a0635baf3aca80b92",
+    "width": 1024,
+    "height": 1527
+  },
+  "wands-09": {
+    "source": "wands_09.png",
+    "sha256": "354640538f3baa9370be495bf358be036620e1e95ba71d5b5e9326f6d0670c37",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-10": {
+    "source": "wands_10.png",
+    "sha256": "fe3ce4519991bcfd8a05ed0fbb90cdd8537ff2908e19b779839ccf963f182dfe",
+    "width": 1024,
+    "height": 1527
+  },
+  "wands-page": {
+    "source": "wands_page.png",
+    "sha256": "f96e8eaecf8e8dde07775d7a684e88b7766cfc0badad783945cdce2bb232b1f7",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-knight": {
+    "source": "IMG_5924.png",
+    "sha256": "1f6725ed868b3167d9b418b426be48c02dcfe687a2f17c832548522134b4291b",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-queen": {
+    "source": "exec-bf5b7a43-9594-4897-8347-734ef599a397.png",
+    "sha256": "46bce4c19da195b09ccab21de6d89cbd5f7f63b6906f9ed158247430006d44a8",
+    "width": 1024,
+    "height": 1536
+  },
+  "wands-king": {
+    "source": "Король Жезлов с Саламандрой.png",
+    "sha256": "dd4f85b31652a47c9ba5a11ed46ae1795d2945bac1eed007677500c3a7682e82",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-01": {
+    "source": "Туз Кубков: золотой источник света.png",
+    "sha256": "5e0b7e40ea5f82d4e046fe794a648f716465056c8846551d004ac39ac45d8792",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-02": {
+    "source": "cups2.png",
+    "sha256": "bb4887b64e78bf1773fa06e04ad905e2a1721d7489de84b95b8b925b42617c00",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-03": {
+    "source": "Тройка Кубков на закате(1).png",
+    "sha256": "c385f0141e33c76e6ebec48fced8621444834bfe386f0ff05d5862f0344af0b4",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-04": {
+    "source": "Четвёрка кубков под золотым дубом.png",
+    "sha256": "8883a45eacb85488a3fdf31c97a5e1ea40f37cb5d6a832b6610729ac9c314446",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-05": {
+    "source": "Пятёрка Кубков: Утрата и Надежда.png",
+    "sha256": "43705958055a3e090b8af9a545989ccb25b9c16bd97b153a30d4950a47600244",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-06": {
+    "source": "image.png",
+    "sha256": "148ffa5cead3be5a3e0e52ab3a65cd0a88bfa454335e5be1ce034400fff66ea2",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-07": {
+    "source": "image-0.png",
+    "sha256": "579ae2922327e02ddcac79cb17f96140e6586b0d67b1a4bb65d3c8e0a0979eaa",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-08": {
+    "source": "image-0.png",
+    "sha256": "3bea7a934f3a0627d14f88beb287e00751c129b88d6d9c454395bacb81cb8f60",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-09": {
+    "source": "image-0.png",
+    "sha256": "c30a9369bb982235f66d414f0082ee1b0fd861ff7787f92f09c985cabedfdd5b",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-10": {
+    "source": "IMG_5928.png",
+    "sha256": "22f618da42eb9bdb4f1ee9160e3eab89fa4f0ebafe14674fa7292d6bcb3df6ff",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-page": {
+    "source": "Antique sapphire chalice with fish.png",
+    "sha256": "f7ae7073123c8224fa1ba39881a596d43c7b53f3ff99cce3cce255dcca551c4f",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-knight": {
+    "source": "Knight and the sapphire chalice.png",
+    "sha256": "e5c3b3ebbef618789c734cde0ad7f276530e85c8ca69c0877c0d24e1737e385d",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-queen": {
+    "source": "exec-56b9a487-9df4-4b59-a23d-2e6a475d0ecf.png",
+    "sha256": "0c9a9da257dd86c8468e7e400610d3fa6f8e6e24e783cd29f2af3caffe1822ba",
+    "width": 1024,
+    "height": 1536
+  },
+  "cups-king": {
+    "source": "exec-af38e623-e065-4d95-b862-56f1a5097678.png",
+    "sha256": "7685b47320a8ce061610f554343306a4717d66ba2a056e5dbae84f4a78f5a527",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-01": {
+    "source": "exec-e6305baa-df39-431a-b15f-c066abfc7c87.png",
+    "sha256": "1cbc7faacaa2f4eb4983d8bc0b2a9f31e05eb3e177439771383d6d29f6f013d4",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-02": {
+    "source": "exec-ac115ed9-fe27-41f8-928e-b743737b2853.png",
+    "sha256": "ebc4e20288c09c7dd08c6555b8dc5e3ba551d91b690c0bc1b5b0142754f561ea",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-03": {
+    "source": "exec-f63712a3-77b5-4b58-966b-f0376e290e48.png",
+    "sha256": "cd652748f196ef8d775eaf9bd67b462fabc057d60284655f5c1b167ba90c858b",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-04": {
+    "source": "exec-80cd84fa-5e7e-4724-8378-16df6a5accec.png",
+    "sha256": "0a2c5671955d45cb15e936f0cc08cdd44f25b8e69cf1fe15fdb04de849815910",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-05": {
+    "source": "exec-d6293bc6-36b5-4181-9049-d6dcec7bd3f6.png",
+    "sha256": "2b50df07fc7cbae3d9db0cd77874fcb00e8a10d6cd15aafb64d81f96278fbf8f",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-06": {
+    "source": "exec-4da3dabf-15ca-4e0a-981d-31d274a11c31.png",
+    "sha256": "5c85d63ca9db9d171d602a43f73cb812415b541f7e2ba6a2e095e0d97f34d1ed",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-07": {
+    "source": "exec-f7a090f0-118c-4fde-888c-d07b2fb2a4df.png",
+    "sha256": "a3ef8af697062cdb4e2263add10dd90906bd28ab44bac9349c414dda0371ffa4",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-08": {
+    "source": "exec-1c54aacd-c088-48b8-b573-6867a5657048.png",
+    "sha256": "a65115eda38ba999da37ea33bf2c1778349b1ce7ac056fc66ed19ffd794167c7",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-09": {
+    "source": "exec-0d23817e-0e93-4236-a0b7-a84cd655a317.png",
+    "sha256": "33cdf4f19958e3a7007e41c81164c71d26b6a8dc664a1cf7b2825debdc2c02b5",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-10": {
+    "source": "exec-f2b97768-b7e3-489b-9953-833eb40c2cc3.png",
+    "sha256": "34de3d2e4b2f71fbd5a7dbb81d0d1b2a5ece9791781b54d1b5da15325a3b9575",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-page": {
+    "source": "exec-7a1e0473-55ef-4705-8ec1-31797a2f7b15.png",
+    "sha256": "9da28cad78a76cac2f3df1d33bdbdce2e159eb06d44f84f8f8b00ae00b2073cd",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-knight": {
+    "source": "exec-98e6d4bf-14d3-4340-921d-10a4e035f463.png",
+    "sha256": "a00bb218f9e7580b3cd7e63a5348079947b27e96302a88dc138b167dad303f57",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-queen": {
+    "source": "exec-182f629c-79b0-4cf9-9fb3-79f883ef802e.png",
+    "sha256": "8e68008307fed44e1bd993d40f8bf82f54ee7a04a7141c754cbb64cd8c027068",
+    "width": 1024,
+    "height": 1536
+  },
+  "pentacles-king": {
+    "source": "exec-64d65880-f398-4be7-b1f6-cb7157b82742.png",
+    "sha256": "50ea3e01ca5d7240592b9bef241d554e9baef110eae9fa62489be0c2e1a0d458",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-01": {
+    "source": "exec-d524c369-402e-4917-84e0-09121d627806.png",
+    "sha256": "f1ccc5eb673fd8269e7088b6abc49f78003599d891ee1e7d3b885a8ae568559b",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-02": {
+    "source": "exec-4db9e1af-2b21-46aa-bfd7-a1c5b6ba64a4.png",
+    "sha256": "75cf3c25c6930bf6551b250e8feb82384f3614641ff00304a0c8cbc58dcd847e",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-03": {
+    "source": "exec-fac26bcf-ee9f-4a63-bfb9-bcb7374d9ee7.png",
+    "sha256": "ef4b678341afe00f64037a32533503712d5683ef97da102cbd3599ad23303c97",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-04": {
+    "source": "exec-788e2a18-ccaa-46e4-a444-6b1a59b002f4.png",
+    "sha256": "f8cf1bf9c0f5b74fc9eb1dfea5724fc61db0332c08d7c82cfcf02d74e6ed9a62",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-05": {
+    "source": "exec-deaa348c-7301-4a19-9a95-6aaa86b81c10.png",
+    "sha256": "6d6ba11f594b94ec4390d8fbb4ae073934af54f67c192660755df21bdfd4def9",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-06": {
+    "source": "exec-18a8f58a-bca9-4da2-a460-5b4b3e651f4e.png",
+    "sha256": "389fb84d0e2a598782bc5c6632772f95cb0f131012763f570d41bff811874ce3",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-07": {
+    "source": "exec-3344612f-4261-45cb-a20c-9a1f2c883360.png",
+    "sha256": "fb22732869f1099860f2626e948ee0bc9dc212207dc2122a99466024a72a86a7",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-08": {
+    "source": "exec-84e4519b-2bb4-470e-97bb-3c1ee13342f4.png",
+    "sha256": "d11b54e17650431bd040b6ad37051e654727c6892406f4f34bca9c9fc9b32023",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-09": {
+    "source": "exec-452aa343-2bdb-4fa8-9c6b-70d44223a56f.png",
+    "sha256": "8b75a60ed8733a7b331a8ec22dbb1fd0e22321f74ba14df8281e865aadd21815",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-10": {
+    "source": "exec-d4512e75-8c54-4183-a5b7-96a0eb02315f.png",
+    "sha256": "16a7d1d84fe0942ae8ea2c4ac1df1e67177b14411c5b5f3df87efc0d6f6ba65a",
+    "width": 1024,
+    "height": 1536
+  },
+  "swords-page": {
+    "source": "exec-f82ab129-d93a-4192-8808-663cb5335d10.png",
+    "sha256": "0cdac7bc2fb4066bce40241e78bca6e00b88b2bd3d26d2593e57336afff532cc",
+    "width": 1024,
+    "height": 1536
+  }
+}
