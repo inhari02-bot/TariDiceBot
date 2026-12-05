@@ -3,7 +3,7 @@ import {menu,planInfo} from './bot-core.mjs';
 export const BOT_USERNAME='TarotDiceBot';
 export const BOT_LINK='https://t.me/'+BOT_USERNAME;
 const digest=x=>createHash('sha256').update(x).digest();
-export function createTelegramAdapter({token,webhookSecret,channel,channelUrl,siteUrl,flow,fetchImpl=fetch}){
+export function createTelegramAdapter({token,webhookSecret,channel,channelUrl,siteUrl,flow,getAccess=async()=>null,fetchImpl=fetch}){
  if(typeof token!=='string'||!token||typeof webhookSecret!=='string'||webhookSecret.length<32||!channel||!/^https:\/\//.test(siteUrl)||!/^https:\/\/t\.me\//.test(channelUrl))throw new TypeError('Missing Telegram configuration');
  async function api(method,payload){
   const response=await fetchImpl('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -25,7 +25,7 @@ export function createTelegramAdapter({token,webhookSecret,channel,channelUrl,si
   let v;const action=c.data;
   if(action==='menu')v=menu();else if(action==='ticket'||action==='subscription')v=planInfo(action);
   else if(action==='login_help')v={text:'Начните вход через Telegram на сайте. Мы свяжем этот браузер с вашим аккаунтом.',links:[{text:'Открыть сайт',url:siteUrl}]};
-  else if(action==='access')v={text:'Статус доступа станет доступен после подключения защищённого аккаунта.'};
+  else if(action==='access'){const a=await getAccess('telegram',String(c.from.id));v=a?{text:'Ваш доступ: '+({trial:'Пробный режим',ticket:'Входной билет',subscription:'Входной билет + подписка'}[a.plan])+'\nВходной билет: '+(a.ticket?'активен бессрочно':'не приобретён')+'\nПодписка: '+(a.subscriptionActive?'активна до '+new Date(a.subscriptionUntil).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow'}):'не активна'),buttons:[{text:'Назад',action:'menu'}]}:{text:'Сначала войдите на сайт через Telegram.',links:[{text:'Открыть сайт',url:siteUrl}]};}
   else if(action==='pay_ticket'||action==='pay_subscription')v={text:'Оплата ещё не активирована. В Telegram цифровые услуги будут оплачиваться через Telegram Stars.'};
   else{
    const match=action.match(/^(check|agreement|privacy|confirm):([A-Za-z0-9_-]{32})$/);if(!match)return;
@@ -35,3 +35,4 @@ export function createTelegramAdapter({token,webhookSecret,channel,channelUrl,si
  }
  return {handle,isMember};
 }
+
