@@ -613,6 +613,20 @@
 #app .compat-form .linked-unknown{display:flex;align-items:center;gap:8px;font:400 12px/1.4 system-ui,sans-serif;color:#d8c4df;margin:4px 0 10px}
 #app .compat-form .linked-unknown input{width:17px;height:17px;min-height:0;margin:0;accent-color:#d9b478}
 </style>
+<style>
+#app .service-recommendation.compact-home-banner{border:0;background:none;padding:0;box-shadow:none;margin:26px auto;text-align:center;max-width:420px}
+#app .compact-home-banner .service-recommendation-kicker{display:block;margin:0 0 12px;text-align:center}
+#app .compact-home-banner .recommended-home-card{position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;display:block!important;margin:0 auto!important;visibility:visible!important;pointer-events:auto!important;}
+#app .compact-home-banner .service-card{width:100%!important;height:auto!important;aspect-ratio:4.5;container-type:inline-size;background:none;border:0;overflow:hidden}
+#app .compact-home-banner .service-card::before{opacity:1!important;z-index:-1}
+#app .compact-home-banner .forecast{width:56%!important;aspect-ratio:1.55}
+#app .compact-home-banner .service-card .service-info{z-index:1}
+#app .compact-home-banner .compatibility h3{font-size:5.4cqw!important}
+#app .compact-home-banner .forecast h3{font-size:8cqw!important}
+#app .compact-home-banner .service-card p{font-size:3.8cqw!important}
+#app .compact-home-banner .forecast p{font-size:6cqw!important}
+#app .compact-home-banner .main-button{width:85%!important;height:52px!important;clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%);background:linear-gradient(#fff0bd,#d5a34f,#8e572b)!important;align-content:center}
+</style>
 </head>
 <body>
 <main id="app">
@@ -671,7 +685,7 @@
 <script src="tarot-reading.js?v=live2" integrity="sha384-O8edyBJ6C1zpRwnDqYQ87EiR4+pPdjUj1dohdY1kprA5V8jvhT6LAF1iHWKpSj+3"></script>
 <script src="live-reading.js?v=coreportrait1" integrity="sha384-qXTfhSx6za+1jHoTVI7/ohW7k4h+73fNOZ6RaC5/NiMHAvlahqTIoZazBxj6onWB"></script>
 <script src="expert-reading.js?v=natalpersonal1" integrity="sha384-VxI9xM7kj0KdWVodYP1p1YF7MurO8GG5EKni/kdmJmRJ1ADPh1r4BRf2PH07JD4p"></script>
-<script src="app-recommend.js?v=1" integrity="sha384-rXbq3loGpuL9SIQeMzpegXVKGitjZdWHv6b+5WCu9t9+81706UEUwt37Pyg2DIjj"></script>
+<script src="app-reading-v2.js?v=1" integrity="sha384-C2Y1A15ZtHdLEEepICmNGbIl4KFqINumTiqA3ras3A8ebcjJPO+O9go5XtMiX3l6"></script>
 <script src="history-viewer.js?v=1" integrity="sha384-hQfPIi5VidhD8eLzTIm2AoOEr7sBURub84ek2l00MLwqMiMPzWi63HhwrFnglEUG"></script>
 <script src="natal-layout.js?v=1" integrity="sha384-KFwF4Mt5M4jyD7Pk2N4p6SPqs07V6xbEPW8O/vX5N2y5ttiWQaVqEIIEUGXOU0PQ"></script>
 <script src="reading-design.js?v=1" integrity="sha384-SZqlqtZluakioAlIbaELDDURiBur81RbVikvCVydqiH75YdZh1X5Qx2AOzPqF1PH"></script>
