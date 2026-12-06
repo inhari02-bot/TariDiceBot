@@ -104,7 +104,7 @@
 
 (() => {
  const app=document.querySelector('#app'),dialog=app.querySelector('.profile-dialog'),trigger=app.querySelector('.profile-trigger'),form=dialog.querySelector('.profile-form'),status=dialog.querySelector('.profile-status'),initial=trigger.querySelector('.profile-initial'),avatar=trigger.querySelector('svg'),key='tvoi-rasklad.profile.v1';
- const savedDialog=app.querySelector('#profile-saved-dialog');savedDialog.querySelector('button').addEventListener('click',()=>savedDialog.close());
+ const savedDialog=app.querySelector('#profile-saved-dialog');savedDialog.addEventListener('close',()=>{if(dialog.open)dialog.close();if(reminder.open)reminder.close();if(['compat-open','natal-open','year-open','spread-open','draw-active','reading-active'].some(c=>app.classList.contains(c)))app.querySelector('.spread-back').click();window.scrollTo({top:0,behavior:'instant'});});savedDialog.querySelector('button').addEventListener('click',()=>savedDialog.close());
  // Browser storage is untrusted input, never an authentication source.
  function normalizeProfile(raw){
    if(!raw||typeof raw!=='object'||Array.isArray(raw))return {};
