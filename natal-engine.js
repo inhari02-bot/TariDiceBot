@@ -16,5 +16,11 @@ function calculate({date,time,unknown,latitude,longitude,zone}){const A=root.Ast
 let asc=null,mc=null;if(!unknown){const theta=wrap(A.SiderealTime(t)*15+longitude)*rad;const rot=A.Rotation_EQD_ECT(t).rot;const eps=Math.atan2(Math.abs(rot[1][2]),rot[1][1]);asc=wrap(Math.atan2(-Math.cos(theta),Math.sin(theta)*Math.cos(eps)+Math.tan(latitude*rad)*Math.sin(eps))/rad+180);mc=wrap(Math.atan2(Math.sin(theta),Math.cos(theta)*Math.cos(eps))/rad);const first=Math.floor(asc/30);planets.forEach(p=>p.house=(p.sign-first+12)%12+1)}
 const aspects=[];if(!unknown)for(let i=0;i<planets.length;i++)for(let j=i+1;j<planets.length;j++){const p=planets[i],q=planets[j],d=Math.abs(((p.lon-q.lon+540)%360)-180);for(const [angle,name,orb] of [[0,'Соединение',8],[60,'Секстиль',4],[90,'Квадрат',6],[120,'Трин',6],[180,'Оппозиция',8]])if(Math.abs(d-angle)<=orb){aspects.push({p,q,name,angle,orb:Math.abs(d-angle)});break}}
 return {t,planets,asc,mc,aspects,unknown,zone,latitude,longitude}}
-root.NatalEngine={calculate,findCity,cities,signs,format,utc};
+function transits(natal,at=new Date()){
+ const A=root.Astronomy,first=natal.asc===null?null:Math.floor(natal.asc/30),points=natal.unknown?[]:[...natal.planets,{id:'ASC',name:'Асцендент',lon:natal.asc},{id:'MC',name:'MC',lon:natal.mc}];
+ const aspects=[],dist=(a,b)=>Math.abs(((a-b+540)%360)-180);
+ const planets=bodies.map(([id,name,symbol])=>{const lon=position(A,id,at),later=position(A,id,new Date(+at+3600000)),sign=Math.floor(lon/30),house=first===null?null:(sign-first+12)%12+1;for(const p of points){if(!Number.isFinite(p.lon))continue;const d=dist(lon,p.lon),d2=dist(later,p.lon);for(const [angle,limit] of [[0,3],[60,2],[90,3],[120,3],[180,3]]){const orb=Math.abs(d-angle);if(orb<=limit)aspects.push({id,target:p.id,angle,orb,applying:Math.abs(d2-angle)<orb,house})}}return {id,name,symbol,lon,sign,house,retrograde:((later-lon+540)%360)-180<0}});
+ return {at,planets,aspects:aspects.sort((a,b)=>a.orb-b.orb)};
+}
+root.NatalEngine={calculate,findCity,cities,signs,format,utc,transits};
 })(typeof window==='undefined'?globalThis:window);
