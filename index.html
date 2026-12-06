@@ -603,6 +603,16 @@
 @media(max-width:480px){#app .reading-card-caption{font-size:10px}#app .reading-summary-cards[data-scheme="year"] .reading-card-caption,#app .reading-summary-cards[data-scheme="all"] .reading-card-caption{font-size:9px}#app .reading-insight{padding:15px 14px}#app .reading-intro{padding:19px 14px}}
 
 </style>
+<style>
+#app .service-recommendation{border:1px solid #c5a16a80;border-radius:18px;background:radial-gradient(ellipse at 100% 0,#69466955,transparent 62%),linear-gradient(135deg,#2b223a,#151326);padding:18px;margin:24px 0;text-align:left;box-shadow:0 6px 24px #08061155}
+#app .service-recommendation-kicker{font:600 10px/1.5 system-ui,sans-serif;letter-spacing:.15em;color:#d4b27a}
+#app .service-recommendation h3{font:400 clamp(20px,4.4cqw,27px)/1.25 Georgia,serif;color:#f2d29a;margin:9px 0;text-align:left}
+#app .service-recommendation p{font:400 14px/1.6 system-ui,sans-serif;color:#ddd0e2;margin:0 0 14px}
+#app .service-recommendation-action{display:block;width:100%;border:1px solid #d6b37a99;border-radius:11px;padding:12px 9px;background:#3c2d40;color:#f5d398;font:500 14px/1.4 system-ui,sans-serif;cursor:pointer}
+#app .linked-handoff-note{border:1px solid #c5a16a55;border-radius:12px;background:#292039;color:#ead5b2;padding:12px;margin:0 0 15px;font:400 13px/1.5 system-ui,sans-serif}
+#app .compat-form .linked-unknown{display:flex;align-items:center;gap:8px;font:400 12px/1.4 system-ui,sans-serif;color:#d8c4df;margin:4px 0 10px}
+#app .compat-form .linked-unknown input{width:17px;height:17px;min-height:0;margin:0;accent-color:#d9b478}
+</style>
 </head>
 <body>
 <main id="app">
@@ -661,7 +671,7 @@
 <script src="tarot-reading.js?v=live2" integrity="sha384-O8edyBJ6C1zpRwnDqYQ87EiR4+pPdjUj1dohdY1kprA5V8jvhT6LAF1iHWKpSj+3"></script>
 <script src="live-reading.js?v=coreportrait1" integrity="sha384-qXTfhSx6za+1jHoTVI7/ohW7k4h+73fNOZ6RaC5/NiMHAvlahqTIoZazBxj6onWB"></script>
 <script src="expert-reading.js?v=natalpersonal1" integrity="sha384-VxI9xM7kj0KdWVodYP1p1YF7MurO8GG5EKni/kdmJmRJ1ADPh1r4BRf2PH07JD4p"></script>
-<script src="app-session.js?v=1" integrity="sha384-6BmHho3K4KBwQecnFo44dX/NrhgtkBScCD2wN3S6nTkpSmuJwqBoE2ivSrthkDuf"></script>
+<script src="app-recommend.js?v=1" integrity="sha384-rXbq3loGpuL9SIQeMzpegXVKGitjZdWHv6b+5WCu9t9+81706UEUwt37Pyg2DIjj"></script>
 <script src="history-viewer.js?v=1" integrity="sha384-hQfPIi5VidhD8eLzTIm2AoOEr7sBURub84ek2l00MLwqMiMPzWi63HhwrFnglEUG"></script>
 <script src="natal-layout.js?v=1" integrity="sha384-KFwF4Mt5M4jyD7Pk2N4p6SPqs07V6xbEPW8O/vX5N2y5ttiWQaVqEIIEUGXOU0PQ"></script>
 <script src="reading-design.js?v=1" integrity="sha384-SZqlqtZluakioAlIbaELDDURiBur81RbVikvCVydqiH75YdZh1X5Qx2AOzPqF1PH"></script>
