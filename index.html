@@ -556,6 +556,17 @@
 #app .natal-result[data-natal-tab="1"] .natal-chapters>details:not([open]) .natal-chapter-arrow{display:none}
 #app .natal-result:not(.year-result) [hidden]{display:none!important}
 </style>
+<style>
+#app.draw-active:not(.reading-active) .draw-stage{position:relative;top:auto;left:auto;width:min(92%,760px);margin:0 auto;padding:12cqw 0 6cqw}
+#app .draw-row[data-scheme]{grid-template-columns:repeat(var(--spread-cols,3),minmax(0,1fr));max-width:560px;gap:12px;align-items:start}
+#app .draw-row[data-scheme="year"],#app .draw-row[data-scheme="all"]{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#app .draw-row[data-scheme] .draw-card-inner{width:100%;max-width:112px}
+#app .draw-position{font:500 11px/1.35 system-ui,sans-serif;color:#e6cda5;overflow-wrap:anywhere;text-align:center}
+#app.reading-active .draw-row[data-scheme]{display:none}
+#app .reading-intro{white-space:pre-line}
+#app .reading-summary-cards{grid-template-columns:repeat(auto-fit,minmax(45px,1fr));max-width:500px}
+@media(max-width:650px){#app.draw-active:not(.reading-active) .draw-stage{padding-top:22cqw;padding-bottom:80px}#app .draw-row[data-scheme]{gap:8px}#app .draw-row[data-scheme="year"],#app .draw-row[data-scheme="all"]{gap:4px}#app .draw-position{font-size:10px}}
+</style>
 </head>
 <body>
 <main id="app">
@@ -614,7 +625,7 @@
 <script src="tarot-reading.js?v=live2" integrity="sha384-O8edyBJ6C1zpRwnDqYQ87EiR4+pPdjUj1dohdY1kprA5V8jvhT6LAF1iHWKpSj+3"></script>
 <script src="live-reading.js?v=coreportrait1" integrity="sha384-qXTfhSx6za+1jHoTVI7/ohW7k4h+73fNOZ6RaC5/NiMHAvlahqTIoZazBxj6onWB"></script>
 <script src="expert-reading.js?v=natalpersonal1" integrity="sha384-VxI9xM7kj0KdWVodYP1p1YF7MurO8GG5EKni/kdmJmRJ1ADPh1r4BRf2PH07JD4p"></script>
-<script src="app.js?v=coreportrait1" integrity="sha384-wOalUWcycu50AqRQQWveUR5lmowPtkyYmFq/gr+KfyLilLxgYPCoWRkeBSOZ1BXo"></script>
+<script src="app-adaptive.js?v=1" integrity="sha384-T5YShGsHd81SlJeek7qFZTobUdurvD5682ZolkFjFwGMLAP/nTkFuR7MQwKuiKHS"></script>
 <script src="history-viewer.js?v=1" integrity="sha384-hQfPIi5VidhD8eLzTIm2AoOEr7sBURub84ek2l00MLwqMiMPzWi63HhwrFnglEUG"></script>
 <script src="natal-layout.js?v=1" integrity="sha384-KFwF4Mt5M4jyD7Pk2N4p6SPqs07V6xbEPW8O/vX5N2y5ttiWQaVqEIIEUGXOU0PQ"></script>
 </body>
