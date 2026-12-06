@@ -877,25 +877,25 @@ function classify(question) {
 const caps=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const suitNames={major:'старшие арканы',wands:'Жезлы',cups:'Кубки',swords:'Мечи',pentacles:'Пентакли'};
 const suitIdeas={major:'переосмысление значимых жизненных тем',wands:'инициатива, энергия и действие',cups:'чувства и качество эмоциональных связей',swords:'ясность мыслей, решения и коммуникация',pentacles:'практические условия и устойчивые ресурсы'};
-const intentIntro={action:'При выборе действия полезно рассмотреть',cause:'В поиске причин стоит исследовать',feelings:'Вместо угадывания чужих мыслей карта предлагает обратить внимание на',future:'Как возможный сценарий для размышления карта выделяет',reflection:'В контексте вопроса карта предлагает рассмотреть'};
+const openings={action:'Если сейчас нужно принять решение',cause:'Если хочется понять, откуда всё началось',feelings:'Если вы пытаетесь разобраться в отношениях',future:'Если вас волнует, куда всё движется',reflection:'Если посмотреть на ситуацию чуть шире'};
+const thematic={relationship:'В отношениях',work:'В работе и делах',money:'В вопросах денег',self:'Внутри себя'};
+const roles=['С чего стоит начать','Что важно заметить','Где скрывается сложность','На что можно опереться','Какой шаг стоит попробовать'];
 function interpret(question,draw){
  const c=classify(question);
- const items=draw.map(item=>{
+ const items=draw.map((item,i)=>{
   const d=cards[item.id];if(!d)throw new Error('Unknown Tarot card');
-  const core=item.reversed?d.reversed:d.upright, advice=item.reversed?d.reverseAdvice:d.advice;
-  const contextual=c.themes.length?c.themes.map(t=>d[t.key]).join('; '):core;
-  const focus=item.reversed?'Перевёрнутое положение меняет акцент: '+core+'. '+(c.themes.length?'В этой теме важно проверить, не искажено ли следующее: '+contextual+'. ':''):'Прямое положение: '+core+'. '+(c.themes.length?intentIntro[c.intent]+' '+contextual+'. ':'');
-  return {name:item.name,reversed:!!item.reversed,core,advice,text:focus+'Совет карты для размышления: '+advice+'.'};
+  const core=item.reversed?d.reversed:d.upright,advice=item.reversed?d.reverseAdvice:d.advice;
+  const context=c.themes.map(t=>thematic[t.key]+' здесь особенно актуальна тема: '+d[t.key]+'.').join(' ');
+  const intro=item.reversed?'У этой карты есть обратная сторона: '+core+'.':'В центре этой карты — '+core+'.';
+  return {name:item.name,reversed:!!item.reversed,core,advice,text:roles[i%roles.length]+'. '+intro+' '+context+' '+(item.reversed?'Не нужно считать это тупиком. Лучше разобраться, что именно сейчас мешает. ':'')+'Что можно сделать на практике? Попробуйте '+advice+'.'};
  });
  const tally={major:0,wands:0,cups:0,swords:0,pentacles:0};draw.forEach(x=>tally[x.id.split('-')[0]]++);
- const max=Math.max(...Object.values(tally)), leaders=Object.keys(tally).filter(k=>tally[k]===max);
- const reversal=draw.filter(x=>x.reversed).length;
- const emphasis=max>1?'Преобладают '+leaders.map(k=>suitNames[k]).join(' и ')+': '+leaders.map(k=>suitIdeas[k]).join('; ')+'.':'Разные масти подсказывают рассмотреть ситуацию с нескольких сторон, не сводя её к одной причине.';
- const contrast=reversal===0?'Все карты прямые: рассмотрите, как их темы могут дополнять друг друга.':reversal===draw.length?'Все карты перевёрнуты: полезно исследовать ограничения и внутренние противоречия.':'Прямые и перевёрнутые карты сосуществуют: сопоставьте открытые возможности с ограничениями, не считая последние приговором.';
- const direct=items.filter(x=>!x.reversed),reverse=items.filter(x=>x.reversed);
- const synthesis=direct.length&&reverse.length?'Сопоставьте «'+direct[0].core+'» ('+direct[0].name+') и «'+reverse[0].core+'» ('+reverse[0].name+'): подумайте, что помогает первым проявиться, а что препятствует.':'Проследите переход от темы «'+items[0].core+'» к теме «'+items[items.length-1].core+'»: какую связь вы видите между ними?';
- const advice=(c.intent==='action'?'Возможный первый шаг: ':c.intent==='cause'?'Для проверки предполагаемых причин: ':c.intent==='feelings'?'Вместо предположений о другом человеке: ':c.intent==='future'?'Для подготовки к разным исходам: ':'Практический ориентир: ')+items[0].advice+'. Дополнительно — '+items[items.length-1].advice+'.';
- return {context:c.themes.map(t=>t.label).join(' / ')||'общий вопрос',items,summary:[emphasis,contrast,synthesis,advice,'Карты — символический инструмент для размышления, а не достоверный прогноз или источник фактов о другом человеке. Важные медицинские, финансовые и юридические решения следует принимать на основе фактов и профессиональной консультации.'].join(' ')};
+ const max=Math.max(...Object.values(tally)),leaders=Object.keys(tally).filter(k=>tally[k]===max),reversal=draw.filter(x=>x.reversed).length;
+ const emphasis=max>1?'В этом раскладе особенно заметны '+leaders.map(k=>suitNames[k]).join(' и ')+'. Главная тема здесь — '+leaders.map(k=>suitIdeas[k]).join(', ')+'.':'Здесь нет единственного главного мотива: ситуация заслуживает взгляда с разных сторон.';
+ const contrast=reversal===0?'Все карты в прямом положении: попробуйте соединить их идеи, а не искать один волшебный ответ.':reversal===draw.length?'Все карты перевёрнуты: вместо спешки стоит присмотреться к тому, что забирает ваши силы.':'Возможности и препятствия здесь идут рядом. Не обязательно решать всё сразу.';
+ const links=items.map(x=>x.name+' — '+x.core).join('; ');
+ const ending=c.intent==='feelings'?'Ориентируйтесь на поступки и реальные разговоры: чужие чувства лучше узнавать у самого человека.':c.intent==='future'?'Оставьте место для разных вариантов развития событий, а не только для одного желанного исхода.':'Начните с небольшого действия, которое зависит именно от вас.';
+ return {context:c.themes.map(t=>t.label).join(' / ')||'общий вопрос',items,summary:[openings[c.intent]+', обратите внимание на общую картину. '+emphasis,contrast,'Пять карт складываются в такую цепочку: '+links+'.','Первый шаг — '+items[0].advice+'. Затем можно '+items[items.length-1].advice+'. '+ending].join('\n\n')};
 }
 Object.defineProperty(globalThis,'TarotReading',{value:Object.freeze({cards,classify,interpret}),writable:false,configurable:false});
 })();
