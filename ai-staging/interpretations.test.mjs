@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createInterpreter,validateInput,validateOutput} from './interpretations.mjs';
+const input={question:'Как мы встретим Новый год?',facts:[{id:'a',text:'Король жезлов, прямой, атмосфера'},{id:'b',text:'Колесница, перевёрнутая, итог'}]};
+const good={answer:'Вечер может быть ярким, но планы гибкими.',sections:[{title:'Начало',text:'Инициатива задаёт тон.',evidence:['a']},{title:'Итог',text:'Не стоит торопить события.',evidence:['b']}],conclusion:'Оставьте запас времени.',nextStep:'Заранее согласуйте место.'};
+test('event scheme distinct from relationship',()=>{const r=validateOutput('plan',{question:input.question,schema:'event',clarification:null},input);assert.equal(r.positions[0],'Атмосфера события')});
+test('rejects invented evidence',()=>assert.throws(()=>validateOutput('tarot',{...good,sections:[good.sections[0],{...good.sections[1],evidence:['fake']}]},input)));
+test('rejects missing cards and repetitions',()=>{assert.throws(()=>validateOutput('tarot',{...good,sections:[good.sections[0],{...good.sections[1],evidence:['a']}]},input));assert.throws(()=>validateOutput('tarot',{...good,conclusion:good.answer},input))});
+test('bad input rejected before billing',()=>assert.throws(()=>validateInput('tarot',{question:'?',facts:[]})));
+test('mock DeepSeek response and private key',async()=>{const fn=createInterpreter({apiKey:'test-only',model:'test-model',fetchImpl:async(url,o)=>{assert.equal(url,'https://api.deepseek.com/chat/completions');assert.equal(o.headers.Authorization,'Bearer test-only');return {ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(good)}}]})}}});assert.deepEqual((await fn('tarot',input)).result,good)});
+test('provider payment error is explicit',async()=>{const fn=createInterpreter({apiKey:'test',model:'test',fetchImpl:async()=>({ok:false,status:402})});await assert.rejects(fn('tarot',input),/provider_402/)});
