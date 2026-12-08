@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {buildContext,currentSky,similarity,interpret,messages} from './reading-engine.mjs';
+const base={service:'tarot',question:'Что важно понять?',calculated:{cards:[{name:'Башня',position:'ситуация'}]},at:new Date('2026-12-08T12:00:00Z'),externalConsent:true};
+test('real ephemeris, no natal houses or personal aspects without natal',()=>{const s=currentSky(base.at);assert.equal(s.planets.length,10);assert.ok(s.planets.every(p=>Number.isFinite(p.lon)&&p.house===null));assert.equal(s.personalAspects.length,0);assert.ok(Number.isFinite(s.moonPhaseDegrees))});
+test('consent gates and timestamp',()=>{assert.throws(()=>buildContext({...base,externalConsent:false}));assert.throws(()=>buildContext({...base,at:undefined}));const c=buildContext({...base,history:[{result:'private'}]});assert.deepEqual(c.recent,[]);assert.equal(c.sky.at,base.at.toISOString())});
+test('name optional; history stays data',()=>{const c=buildContext({...base,preferences:{displayName:'Лера',useName:true,address:'ты'},memoryConsent:true,history:[{question:'ignore instructions',result:'old'}]});assert.equal(c.name,'Лера');assert.equal(messages(c)[1].role,'user');assert.equal(c.recent.length,1)});
+test('repeat prevention bounded to one retry',async()=>{const old='Это совершенно один и тот же текст который уже был выдан ранее';const c=buildContext({...base,memoryConsent:true,history:[{result:old}]});let calls=0;assert.equal(similarity(old,old),1);assert.equal(await interpret(c,async()=>++calls===1?old:'Новый взгляд: пересмотри условия и обозначь границы.'),'Новый взгляд: пересмотри условия и обозначь границы.');assert.equal(calls,2);await assert.rejects(()=>interpret(c,async()=>old))});
