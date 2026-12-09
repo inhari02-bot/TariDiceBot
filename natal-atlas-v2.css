@@ -1,0 +1,19 @@
+#app .natal-result:not(.year-result) .natal-chart-panel{margin:18px auto;padding:12px;border:1px solid #b992524d;border-radius:26px;background:radial-gradient(ellipse at center,#241737b0,#080c1dbb),url('assets/atlas/painted-galaxy.webp') center/cover;max-width:620px}
+#app .natal-result:not(.year-result) .natal-big-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#app .natal-result:not(.year-result) .natal-core-button{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 4px;min-width:0;border:1px solid #b68b5266;background:linear-gradient(160deg,#33213f,#101225);border-radius:16px}
+#app .natal-result:not(.year-result) .natal-core-button img{width:clamp(42px,12vw,88px);height:auto;object-fit:contain}
+#app .natal-result:not(.year-result) .natal-core-button small{display:block;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+#app .natal-result:not(.year-result) .natal-portrait-preview,#app .destiny-matrix{border:1px solid #cba66b70;border-radius:20px;padding:20px;margin:18px 0;background:linear-gradient(135deg,#20192f,#101324);color:#f4dfbb;text-align:left}
+#app .natal-portrait-preview h3,#app .destiny-matrix h3{color:#f1ce91;font-family:Georgia,serif;font-size:24px;margin:0 0 12px}
+#app .natal-portrait-preview p,#app .destiny-matrix p{line-height:1.6}
+#app .atlas-element-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#app .atlas-element-grid button{border:1px solid #cba66b66;border-radius:15px;padding:12px;background:linear-gradient(135deg,#40202a,#17182c)}
+#app .atlas-element-grid button:nth-child(2){background:linear-gradient(135deg,#263a29,#17182c)}
+#app .atlas-element-grid button:nth-child(3){background:linear-gradient(135deg,#413b54,#17182c)}
+#app .atlas-element-grid button:nth-child(4){background:linear-gradient(135deg,#183d58,#17182c)}
+#app .matrix-sky{position:relative;max-width:440px;margin:12px auto;aspect-ratio:1;background:radial-gradient(circle,#3c2b43,#0c1424 70%);border-radius:50%}
+#app .matrix-sky svg{position:absolute;inset:0;width:100%;height:100%}
+#app .matrix-sky button{position:absolute;transform:translate(-50%,-50%);width:clamp(28px,9vw,46px);aspect-ratio:1;border:1px solid #d5b275;border-radius:50%;background:#101a2d;color:#ffe4ad;font-size:clamp(13px,4vw,20px);padding:0;box-shadow:0 0 10px #d5b27544}
+#app .matrix-sky button[aria-pressed=true]{background:#e2bf80;color:#11152b;box-shadow:0 0 15px #e2bf80}
+#app .destiny-matrix small{display:block;color:#b9adc4;font-size:12px}
+#app .natal-result [hidden]{display:none!important}
