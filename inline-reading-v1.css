@@ -1,0 +1,209 @@
+/* Inline result only. Original table and dealing animation are unmodified. */
+#app.inline-read{aspect-ratio:auto;min-height:100vh;overflow:hidden}
+#app.inline-read .spread-scene{background-size:100% auto!important;background-repeat:no-repeat!important;background-position:center top!important}
+#app.inline-read .draw-stage{padding-bottom:calc(44px + env(safe-area-inset-bottom,0px))}
+#app .inline-thread{position:relative;z-index:3;max-width:680px;margin:26px auto 0;padding:0 3px;box-sizing:border-box;color:#f6e5d0;font:400 16px/1.72 Georgia,serif;overflow-wrap:anywhere}
+#app .inline-thread[hidden]{display:none!important}
+#app .thread-reading{display:grid;gap:16px;text-align:left}
+#app .thread-question{border-top:1px solid #a87c506e;padding:19px 14px 0;text-align:center}
+#app .thread-question p{margin:8px 0 0;color:#e9cfaa;font-style:italic;white-space:pre-wrap}
+#app .thread-eyebrow,#app .thread-count{color:#d1a96e;font:500 11px/1.5 system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase}
+#app .thread-block{background:linear-gradient(145deg,#2c1425f7,#160e1bf7);border:1px solid #a97a444f;border-radius:20px;padding:21px 19px;box-shadow:0 8px 30px #0005}
+#app .thread-main{border-color:#d6ad70a6;background:radial-gradient(ellipse at 50% 0,#57304670,transparent 58%),linear-gradient(155deg,#291323,#170b17);padding:24px 21px}
+#app .thread-block .thread-heading{margin:0 0 15px;text-align:center;font:400 clamp(22px,6vw,32px)/1.2 Georgia,serif;color:#f8dca6}
+#app .thread-main .thread-heading{font-size:clamp(28px,7vw,39px);margin-bottom:20px}
+#app .thread-main .thread-heading::before{content:'✦';display:block;font:400 22px/1.4 Georgia,serif;color:#e8bc78;margin-bottom:8px}
+#app .thread-block p{margin:0 0 14px;color:#f5e5d6;font:400 clamp(16px,4.35vw,19px)/1.66 Georgia,serif}
+#app .thread-block p:last-child{margin-bottom:0}
+#app .thread-main p{font-size:clamp(17px,4.45vw,20px)}
+#app .thread-card-detail{display:grid;grid-template-columns:66px minmax(0,1fr);gap:13px;align-items:start;border-top:1px solid #a97a444a;padding:15px 0}
+#app .thread-card-detail:last-child{padding-bottom:0}
+#app .thread-thumb{aspect-ratio:2/3;width:100%;overflow:hidden;border-radius:5px;border:1px solid #c59c5b;box-shadow:0 4px 12px #0007}
+#app .thread-thumb img,#app .thread-card-front img{display:block;width:100%;height:100%;object-fit:contain}
+#app .thread-thumb.reversed img,#app .thread-card-front.reversed img{transform:rotate(180deg)}
+#app .thread-card-detail h4{margin:3px 0 6px;font:400 19px/1.25 Georgia,serif;color:#f5cf90}
+#app .thread-card-detail p{font-size:15px;line-height:1.55}
+#app .thread-step{border-color:#b8905c8c}
+#app .thread-actions{display:grid;gap:12px;margin:23px 0 0;text-align:center}
+#app .thread-count{margin:0;text-align:center;text-transform:none;letter-spacing:.045em;font-size:12px}
+#app .thread-gold,#app .thread-secondary{display:block;width:100%;min-height:52px;padding:13px 15px;border-radius:30px;font:600 19px/1.2 Georgia,serif;cursor:pointer;box-sizing:border-box;margin:0}
+#app .thread-gold{background:linear-gradient(180deg,#f9dfad,#d1a05d);border:1px solid #ffe6ae;color:#26131b;box-shadow:0 5px 18px #dda63b24}
+#app .thread-secondary{background:#1b0e1b99;border:1px solid #a17b51;color:#e4c69d}
+#app .thread-footnote{font:400 11px/1.55 system-ui,sans-serif;color:#baa69c;margin:8px 8px 0}
+#app .thread-round{position:relative;margin:36px 0 0;padding:25px 0 0;border-top:1px solid #c49a605c;scroll-margin-top:24px}
+#app .thread-round-title{font:400 clamp(26px,7vw,37px)/1.2 Georgia,serif;text-align:center;color:#f7d8a2;margin:8px 0}
+#app .thread-round-question,#app .thread-reveal-status{font:400 16px/1.5 Georgia,serif;color:#efd7af;text-align:center;margin:10px 0}
+#app .thread-card-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-width:440px;margin:20px auto 24px;padding:0 5px}
+#app .thread-card{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;background:transparent;border:none;padding:0;color:#f6dcab;cursor:pointer;perspective:700px}
+/* Flip two independent planes, with an explicit face swap at the midpoint.
+   A filter on a preserve-3d parent can flatten its children in Safari. */
+#app .thread-flip{width:100%;max-width:120px;aspect-ratio:2/3;position:relative;display:block;perspective:700px}
+#app .thread-card-front,#app .thread-card-back{position:absolute;inset:0;border-radius:6%;overflow:hidden;transform-origin:center;box-shadow:0 4px 7px #000a}
+#app .thread-card-back{z-index:2;background:var(--tarot-back) center/100% 100% no-repeat;visibility:visible;opacity:1;transform:rotateY(0deg)}
+#app .thread-card-front{z-index:1;display:grid;place-items:center;background:#201028;visibility:hidden;opacity:0;transform:rotateY(0deg)}
+#app .thread-card.open .thread-card-back{visibility:hidden;opacity:0;transform:none}
+#app .thread-card.open.flipping .thread-card-back{animation:thread-back-away .55s linear both}
+#app .thread-card.open .thread-card-front{visibility:visible;opacity:1;transform:none}
+#app .thread-card.open.flipping .thread-card-front{animation:thread-face-show .55s linear both}
+@keyframes thread-back-away{
+  0%{visibility:visible;opacity:1;transform:rotateY(0deg)}
+  49.9%{visibility:visible;opacity:1;transform:rotateY(90deg)}
+  50%,100%{visibility:hidden;opacity:0;transform:rotateY(90deg)}
+}
+@keyframes thread-face-show{
+  0%,49.9%{visibility:hidden;opacity:0;transform:rotateY(-90deg)}
+  50%{visibility:visible;opacity:1;transform:rotateY(-90deg)}
+  100%{visibility:visible;opacity:1;transform:rotateY(0deg)}
+}
+#app .thread-card-name{font:400 14px/1.22 Georgia,serif;color:#edc68d;text-align:center}
+#app .thread-card-role{font:400 13px/1.28 Georgia,serif;text-align:center;color:#f6e1bf}
+#app .thread-dialog{position:fixed;inset:0;margin:auto;padding:28px 23px 23px;max-height:calc(100dvh - 40px);width:min(90vw,450px);max-width:unset;box-sizing:border-box;background:radial-gradient(ellipse at top,#49243f,#241124 65%,#170b17);color:#f5dfc2;border:1px solid #b78a54;border-radius:25px;box-shadow:0 18px 60px #000a;overflow:auto;text-align:left}
+#app .thread-dialog::backdrop{background:#0b0611b8;backdrop-filter:blur(4px)}
+#app .thread-close{position:absolute;right:13px;top:10px;color:#dabb8d;border:0;background:transparent;font:400 27px/1 sans-serif;cursor:pointer;width:40px;height:40px}
+#app .thread-form{display:grid;gap:13px;margin:0}
+#app .thread-form h2{color:#f9daa3;font:400 29px/1.2 Georgia,serif;text-align:center;margin:9px 0 0}
+#app .thread-form p:not(.thread-count){font:400 16px/1.5 Georgia,serif;color:#e7ceb0;margin:0;text-align:center}
+#app .thread-form label{color:#f2d5a5;font:400 17px/1.3 Georgia,serif}
+#app .thread-question-input{width:100%;min-height:110px;padding:13px;box-sizing:border-box;font:400 16px/1.45 Georgia,serif;background:#120b18;color:#fbe9d1;border:1px solid #94704f;border-radius:13px;resize:vertical;max-height:34vh}
+@media(max-width:480px){#app .thread-block{padding:18px 15px}#app .thread-main{padding:22px 18px}#app .thread-card-grid{gap:7px}#app .thread-card-role{font-size:12px}}
+@media(prefers-reduced-motion:reduce){#app .thread-card.open.flipping .thread-card-back,#app .thread-card.open.flipping .thread-card-front{animation:none}}
+
+/* V3 — the approved reading mockups: one continuous velvet surface, not a stack
+   of opaque panels. Scoped to the reading thread; original dealing stays intact. */
+#app.draw-active.inline-read:not(.reading-active){background:#10050d}
+#app .inline-thread{
+  --reading-gold:#e9bd7a;--reading-cream:#f8e9d8;--reading-velvet:url('assets/reading-velvet-v1.webp');
+  padding:28px clamp(17px,4.7vw,32px) 25px;
+  margin:27px auto 0;max-width:680px;
+  background:#10050d var(--reading-velvet) center top/100% auto repeat-y;
+  border:1px solid #ac798166;border-radius:28px;
+  box-shadow:0 12px 45px #0903076b;
+  color:var(--reading-cream);font:400 16px/1.58 Georgia,serif;
+}
+#app .inline-thread .thread-reading{display:grid;gap:25px}
+#app .inline-thread .thread-block{
+  border:none;border-radius:0;background:none;box-shadow:none;padding:0;
+}
+#app .inline-thread .thread-heading,
+#app .inline-thread .thread-chapter-title,
+#app .inline-thread .thread-round-title{
+  position:relative;margin:0 0 16px;text-align:center;color:#fce0ac;
+  font:400 clamp(25px,6.6vw,36px)/1.16 Georgia,serif;
+  text-shadow:0 0 12px #e6a45336;
+}
+#app .inline-thread .thread-chapter-title{margin:0 0 -7px;font-size:clamp(28px,7vw,40px)}
+#app .inline-thread .thread-main .thread-heading{font-size:clamp(29px,7.4vw,39px)}
+#app .inline-thread :is(.thread-heading,.thread-chapter-title,.thread-round-title)::before{
+  content:'✦';display:block;width:min(78%,270px);margin:0 auto 13px;
+  font:400 21px/1 Georgia,serif;color:#f6cb83;
+  background:linear-gradient(90deg,transparent,#dfa85b) left center/44% 1px no-repeat,
+             linear-gradient(90deg,#dfa85b,transparent) right center/44% 1px no-repeat;
+  text-shadow:0 0 12px #ffae46a6;
+}
+#app .inline-thread .thread-question{
+  padding:0;border:0;text-align:center;
+}
+#app .inline-thread .thread-question .thread-eyebrow,
+#app .inline-thread .thread-question-label{
+  font:italic 400 18px/1.35 Georgia,serif;text-transform:none;
+  letter-spacing:0;color:#f4dfc6;margin:0 0 9px;
+}
+#app .inline-thread :is(.thread-question p,.thread-round-question){
+  margin:7px 0 0;padding:12px 17px;border-radius:24px;
+  background:linear-gradient(160deg,#5a2a3f51,#27101fbf);
+  border:1px solid #a87b807d;color:#fff0dd;text-align:center;
+  font:italic 400 clamp(16px,4.5vw,19px)/1.5 Georgia,serif;
+  white-space:pre-wrap;
+}
+#app .inline-thread .thread-block p{
+  color:#f8e8d8;font:400 clamp(16px,4.2vw,18px)/1.58 Georgia,serif;
+  margin:0 0 14px;text-align:left;
+}
+#app .inline-thread .thread-block p:last-child{margin-bottom:0}
+#app .inline-thread .thread-card-details .thread-heading{margin-bottom:8px}
+#app .inline-thread .thread-card-detail{
+  grid-template-columns:clamp(72px,23vw,120px) minmax(0,1fr);
+  gap:15px;align-items:start;padding:17px 0;
+  border-top:1px solid #c69b6352;
+}
+#app .inline-thread .thread-card-detail:first-of-type{border-top:none}
+#app .inline-thread .thread-thumb{
+  border:1px solid #d6ad70;border-radius:7px;
+  box-shadow:0 4px 12px #0009;
+}
+#app .inline-thread .thread-card-copy .thread-eyebrow{
+  display:block;color:#ffdd9b;letter-spacing:0;text-transform:none;
+  font:600 clamp(16px,4.4vw,19px)/1.25 Georgia,serif;margin:0 0 4px;
+}
+#app .inline-thread .thread-card-copy h4{
+  margin:0 0 8px;color:#f8e3c9;font:italic 400 clamp(16px,4.4vw,19px)/1.25 Georgia,serif;
+}
+#app .inline-thread .thread-card-copy p{font-size:clamp(15px,4vw,17px);line-height:1.55}
+#app .inline-thread .thread-step{
+  padding:20px 17px 22px;position:relative;
+  border:1px solid #e6b764;border-radius:19px;
+  outline:1px solid #b989485e;outline-offset:-5px;
+  box-shadow:0 0 24px #dca35a14,inset 0 0 24px #dca35a0a;
+  background:linear-gradient(170deg,#2c101d75,#12060d91);
+}
+#app .inline-thread .thread-step .thread-heading{margin-bottom:13px;font-size:clamp(24px,6.2vw,32px)}
+#app .inline-thread .thread-step .thread-heading::before{display:none}
+#app .inline-thread .thread-step::before{
+  position:absolute;content:'✦';top:-12px;left:calc(50% - 13px);width:26px;
+  background:#190911;color:#ffd284;font:24px/24px Georgia,serif;text-align:center;
+  text-shadow:0 0 10px #eab657;
+}
+#app .inline-thread .thread-step p{text-align:center}
+#app .inline-thread .thread-round{border-top:0;margin:34px 0 0;padding-top:0}
+#app .inline-thread .thread-round-title{margin:8px 0 14px}
+#app .inline-thread .thread-question-label{text-align:center;font-size:16px;margin:0 0 5px}
+#app .inline-thread .thread-reveal-status{color:#d9bd98;font:400 14px/1.5 Georgia,serif;margin:10px 0 7px}
+#app .inline-thread .thread-card-grid{
+  position:relative;max-width:500px;
+  background:url('assets/reading-orbit-v1.webp') center/100% auto no-repeat;
+  padding:24px 12px 26px;gap:10px;margin:0 auto 25px;
+}
+#app .inline-thread .thread-flip{max-width:135px}
+#app .inline-thread .thread-card-name{font-size:clamp(13px,3.8vw,16px);color:#f5d6a0}
+#app .inline-thread .thread-card-role{font-size:clamp(12px,3.5vw,15px);color:#fae7ce}
+#app .inline-thread .thread-count{color:#d5b68f;font:400 12px/1.4 Georgia,serif;letter-spacing:.04em}
+#app .inline-thread .thread-actions{gap:12px;margin:24px 0 0}
+#app .inline-thread .thread-gold,#app .thread-dialog .thread-gold{
+  min-height:52px;font:400 clamp(19px,5vw,23px)/1.25 Georgia,serif;
+  border:1px solid #ffe4a9;background:linear-gradient(180deg,#fbdca0 0%,#edbb75 48%,#b77a3b 100%);
+  box-shadow:inset 0 1px 5px #ffe7b6,0 6px 21px #ce935d38;color:#2b130b;
+}
+#app .inline-thread .thread-secondary{
+  background:#170810a6;border:1px solid #e1b979;
+  color:#fae2ba;font:400 clamp(18px,4.8vw,22px)/1.25 Georgia,serif;
+}
+#app .thread-dialog{
+  --reading-velvet:url('assets/reading-velvet-v1.webp');
+  background:linear-gradient(150deg,#5d263d70,#17081055),var(--reading-velvet) center/cover;
+  border:1px solid #e3b380;color:#fbe8d5;border-radius:24px;
+  box-shadow:0 18px 65px #000b;padding:28px 20px 23px;
+}
+#app .thread-dialog .thread-form h2{
+  color:#ffe0a6;font:400 clamp(27px,7vw,34px)/1.16 Georgia,serif;
+  margin:0;text-shadow:0 0 14px #f4a95766;
+}
+#app .thread-dialog .thread-form h2::before{
+  content:'✦';display:block;width:170px;margin:0 auto 12px;
+  background:linear-gradient(90deg,transparent,#e6b472) left center/44% 1px no-repeat,
+    linear-gradient(90deg,#e6b472,transparent) right center/44% 1px no-repeat;
+  color:#ffd58f;font:400 26px/1 Georgia,serif;
+}
+#app .thread-dialog .thread-form label{
+  text-align:center;font:italic 400 18px/1.25 Georgia,serif;color:#f8e4cd;
+}
+#app .thread-dialog .thread-question-input{
+  background:linear-gradient(140deg,#5b2b426e,#291322b8);border:1px solid #a36c73;
+  border-radius:17px;color:#fff1df;line-height:1.5;
+}
+#app .thread-dialog .thread-close{color:#ecc891}
+@media(max-width:480px){
+  #app .inline-thread{padding:24px 16px 21px;border-radius:23px}
+  #app .inline-thread .thread-reading{gap:23px}
+  #app .inline-thread .thread-card-detail{gap:11px;grid-template-columns:clamp(68px,22vw,99px) minmax(0,1fr)}
+  #app .inline-thread .thread-card-grid{padding:22px 4px 24px;gap:8px}
+}

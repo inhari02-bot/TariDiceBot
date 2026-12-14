@@ -30,7 +30,7 @@ const catalog=[
 ['business','Пульс бизнеса','work',/бизнес|свое дело|предприним|стартап|проект|клиент/,['Состояние дела','Потенциал идеи','Что помогает','Что тормозит','Ресурсы','Что не учтено','Возможности роста','Риск и проверка','Следующий шаг']],
 ['job','Профессиональный путь','work',/работ|карьер|началь|коллег|уволь|должност|собесед|професс/,['Текущее положение','Ваш ресурс','Внешние условия','Что мешает','Где искать возможность','Возможное развитие','Следующий шаг']],
 ['study','Вектор знаний','work',/учеб|учусь|экзамен|университет|обучен|диплом/,['Текущая нагрузка','Способность и ресурс','Что мешает','Подход к обучению','Следующий шаг']],
-['money','Денежный компас','money',/деньг|денег|финанс|доход|зарплат|заработ|долг|кредит|инвест|прибыл|бюджет/,['Текущие ресурсы','Что укрепляет опору','Где уходит ресурс','Неучтённые условия','Что проверить','Возможность роста','Практический шаг']],
+['money','Денежный компас','money',/деньг|денег|финанс|доход|зарплат|заработ|зарабат|долг|кредит|инвест|прибыл|бюджет/,['Текущие ресурсы','Что укрепляет опору','Где уходит ресурс','Неучтённые условия','Что проверить','Возможность роста','Практический шаг']],
 ['family','Дом и близкие','relationship',/мам[ауыой]|пап[ауыой]|родител|семь|ребен|дет[иея]|сестр|брат/,['Что происходит в семье','Ваши потребности','Повторяющийся сценарий','Границы','Что может помочь диалогу','Возможное изменение','Ваш шаг']],
 ['friends','Круг доверия','relationship',/дружб|подруг|друз|приятел|окружен|коллектив/,['Ваше положение','Что укрепляет контакт','Что вызывает напряжение','Что прояснить','Границы','Следующий шаг']],
 ['move','Новый горизонт','self',/переезд|переех|уехать|путешеств|эмиграц|сменить город/,['Почему хочется перемен','Что оставляете','Что привлекает','Что проверить заранее','Ресурсы','Возможный сценарий','Следующий шаг']],
@@ -45,7 +45,7 @@ const catalog=[
 ['general','Суть ситуации','self',/./,['Что происходит','Что мешает','Что помогает','Что можно сделать','Возможное развитие']]
 ];
 const norm=s=>String(s).toLowerCase().replace(/ё/g,'е');
-const topics=[['family','семье',/мам[ауыой]|пап[ауыой]|родител|семь|сестр|брат/,'relationship'],['job','работе',/работ|коллег|началь|уволь|карьер/,'work'],['study','учёбе',/учусь|учеб|экзамен|университет/,'work'],['feelings','отношениях',/отношен|парень|партнер|бывш|любов|мужчин|свидан/,'relationship'],['money','финансах',/денег|деньг|финанс|зарплат|долг|доход/,'money'],['business','бизнесе',/бизнес|проект|клиент/,'work'],['self','внутреннем состоянии',/устал|апати|выгор|мотивац|тревог/,'self']];
+const topics=[['family','семье',/мам[ауыой]|пап[ауыой]|родител|семь|сестр|брат/,'relationship'],['job','работе',/работ|коллег|началь|уволь|карьер/,'work'],['study','учёбе',/учусь|учеб|экзамен|университет/,'work'],['feelings','отношениях',/отношен|парень|партнер|бывш|любов|мужчин|свидан/,'relationship'],['money','финансах',/денег|деньг|финанс|зарплат|долг|доход|заработ|зарабат/,'money'],['business','бизнесе',/бизнес|проект|клиент/,'work'],['self','внутреннем состоянии',/устал|апати|выгор|мотивац|тревог/,'self']];
 function analyze(raw){
 const q=norm(raw),hits=topics.filter(t=>t[2].test(q)),multi=hits.length>=2&&(/не знаю|что делать|все это|все сразу|одновременно|помог|устал|запутал/.test(q)||hits.length>=3),find=id=>catalog.find(x=>x[0]===id);
 let entry;
@@ -218,27 +218,309 @@ return {catalog,analyze,read};
    container.classList.add('has-card-art');container.append(img);img.src=item.art;
  }
  function unbiasedIndex(n){const a=new Uint32Array(1),limit=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%n}
- function chooseCards(count){const pool=deck.slice();return Array.from({length:count},()=>({...pool.splice(unbiasedIndex(pool.length),1)[0],reversed:unbiasedIndex(2)===1}))}
+ // Draw without replacement. A reversed card is the same physical card (same ID).
+ function chooseCards(count,excluded=new Set()){
+   const pool=[...new Map(deck.map(c=>[c.id,c])).values()].filter(c=>!excluded.has(c.id));
+   if(!Number.isInteger(count)||count<0||pool.length<count)return [];
+   return Array.from({length:count},()=>({...pool.splice(unbiasedIndex(pool.length),1)[0],reversed:unbiasedIndex(2)===1}));
+ }
  let currentPlan=null,currentCards=[],readingContext=null,readingMoment=null;let generation=0;const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
- for(let i=0;i<6;i++){const c=document.createElement('div');c.className='shuffle-card';c.style.setProperty('--i',i);c.style.setProperty('--side',i%2?1:-1);stack.append(c)}
- function resetDraw(){generation++;app.classList.remove('draw-active','reading-active');drawStage.querySelector('.reading-panel').hidden=true;row.replaceChildren();row.hidden=true;stack.hidden=false;interpret.hidden=true;message.textContent='';if(detail.open)detail.close()}
+ // The visible packets model a tabletop riffle shuffle. Card selection remains unbiased.
+ // Predecode the exact existing card back; the dealt card uses a real image, not
+ // a CSS background on an element outside #app (where --tarot-back is undefined).
+ const flightBack=new Image();flightBack.src='assets/tarot-back.webp';flightBack.alt='';flightBack.decoding='sync';
+ const flightBackReady=typeof flightBack.decode==='function'?flightBack.decode().catch(()=>{}):Promise.resolve();
+ const packetCards=Array.from({length:18},(_,i)=>{const c=document.createElement('div');c.className='shuffle-card';c.style.setProperty('--depth',i);stack.append(c);return c});
+ const stackPose=(i)=>'translate('+((17-i)*.32)+'px,'+((17-i)*.48)+'px) rotate(0deg)';
+ const splitPose=(i)=>{const side=i<9?-1:1,depth=i%9;return 'translate('+((side*64)+(8-depth)*.35)+'%,'+((8-depth)*.65)+'px) rotate('+(side*5)+'deg)'};
+ function resetShuffle(){stack.getAnimations({subtree:true}).forEach(a=>a.cancel());stack.classList.remove('dealing','shuffle-complete');packetCards.forEach((c,i)=>{c.classList.remove('dealt-from-stack');c.style.transform=stackPose(i);c.style.zIndex=String(i)})}
+ async function shuffleDeck(live){
+   resetShuffle();
+   if(reduced()||restoringSession)return;
+   await pause(180);if(!live())return;
+   const move=(el,from,to,duration,delay=0)=>el.animate([{transform:from},{transform:to}],{duration,delay,easing:'cubic-bezier(.22,.7,.28,1)',fill:'forwards'});
+   let animations=packetCards.map((c,i)=>move(c,stackPose(i),splitPose(i),420));
+   await pause(430);if(!live())return;
+   packetCards.forEach((c,i)=>{c.style.transform=splitPose(i)});animations.forEach(a=>a.cancel());
+   // Alternate individual cards from the two packets into a single staggered pile.
+   const order=Array.from({length:18},(_,i)=>(i%2?9:0)+Math.floor(i/2));
+   animations=order.map((i,j)=>{
+     const c=packetCards[i],side=i<9?-1:1,end='translate('+((side*7)+(17-j)*.20)+'%,'+((17-j)*.45)+'px) rotate('+(side*1.1)+'deg)';
+     return c.animate([{transform:splitPose(i)},{transform:'translate('+(side*24)+'%,-6%) rotate('+(side*2)+'deg)',offset:.55},{transform:end}],{duration:280,delay:j*47,easing:'cubic-bezier(.2,.65,.3,1)',fill:'forwards'});
+   });
+   // Set stacking order to match the interleaving sequence, not the original packets.
+   order.forEach((i,j)=>packetCards[i].style.zIndex=String(j));
+   await pause(1100);if(!live())return;
+   const gather=order.map((i,j)=>{const c=packetCards[i],from=getComputedStyle(c).transform;c.style.transform=stackPose(j);return move(c,from,stackPose(j),260)});
+   animations.forEach(a=>a.cancel());await pause(270);if(!live())return;gather.forEach(a=>a.cancel());
+ }
+ resetShuffle();
+ function resetDraw(){generation++;document.querySelectorAll('.table-flight').forEach(el=>el.remove());preparedCards=null;app.classList.remove('draw-active','reading-active');resetThread();row.replaceChildren();row.hidden=true;stack.hidden=false;resetShuffle();interpret.hidden=true;message.textContent='';if(detail.open)detail.close()}
  detail.querySelector('button').addEventListener('click',()=>detail.close());
  back.addEventListener('click',resetDraw);
- const panel=drawStage.querySelector('.reading-panel');
- function mini(item){const el=document.createElement('div');el.className='reading-mini'+(item.reversed?' reversed':'');renderCardArt(el,item);return el}
- interpret.addEventListener('click',()=>{app.classList.add('reading-active');drawTitle.textContent='Расшифровка вашего расклада';interpret.hidden=true;panel.hidden=false;panel.querySelector('.reading-intro').textContent='Ваш вопрос: '+field.value.trim()+'. Ниже — структура будущей персональной расшифровки. Анализ пока не подключён.';const result=AdaptiveSpread.read(currentPlan,currentCards,readingContext,readingMoment||new Date()),combined=result;panel.querySelector('.reading-intro').textContent='Ваш вопрос: '+currentPlan.raw+'\nДля расклада: '+currentPlan.question+'\nСхема: '+currentPlan.title;const items=panel.querySelector('.reading-items'),summary=panel.querySelector('.reading-summary-cards');items.replaceChildren();summary.replaceChildren();for(const [index,item] of currentCards.entries()){const block=document.createElement('article');block.className='reading-item';const copy=document.createElement('div'),title=document.createElement('h3'),p=document.createElement('p');title.textContent=(index+1)+'. '+currentPlan.roles[index].label+' — '+item.name+(item.reversed?' — перевёрнутая':'');p.textContent=result.items[index].text;copy.append(title,p);block.append(mini(item),copy);items.append(block);summary.append(mini(item))}panel.querySelector('.reading-summary').textContent=combined.summary;window.scrollTo({top:0,behavior:'smooth'})});
- panel.querySelector('.reading-again').addEventListener('click',()=>{resetDraw();field.value='';resizeQuestion();window.scrollTo({top:0,behavior:'smooth'});field.focus({preventScroll:true})});
- async function draw(){const run=++generation;currentPlan=AdaptiveSpread.analyze(field.value.trim());const cards=restoringSession?restoreCards(restoredPayload?.cards,currentPlan.roles.length):chooseCards(currentPlan.roles.length);if(!cards)return;currentCards=cards;readingMoment=restoringSession?new Date(restoredPayload.moment):new Date();readingContext=restoringSession?restoredPayload.context:ExpertReading.profile();app.classList.add('draw-active');drawTitle.textContent=currentPlan.title;row.replaceChildren();row.dataset.scheme=currentPlan.id;const geometry=spreadGeometry(currentPlan.id,cards.length);row.style.setProperty('--spread-cols',geometry.cols);row.hidden=true;stack.hidden=false;interpret.hidden=true;const live=()=>run===generation;
- for(const phrase of ['Перемешиваем колоду…','Позволяем Вселенной выбрать свои символы…','Карты готовы раскрыть своё послание…']){message.textContent=phrase;if(!restoringSession)await pause(reduced()?100:1000);if(!live())return}
+  // One reading thread: the original spread stays on the table; seven follow-ups append below.
+  const FOLLOWUP_LIMIT=7;
+  const panel=drawStage.querySelector('.reading-panel');
+  let thread=[],threadActions=null;
+  const node=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
+  const sentence=s=>{s=String(s||'').trim();return s?s[0].toUpperCase()+s.slice(1).replace(/[.]+$/,'')+'.':''};
+  const cardName=c=>c.name+(c.reversed?' (перевёрнутая)':'');
+  const suit=c=>c.id.split('-')[0];
+  const suitThemes={cups:'чувства и эмоциональная близость',wands:'инициатива и развитие',swords:'ясность, мысли и решения',pentacles:'реальные ресурсы и устойчивость',major:'значимые внутренние перемены'};
+  const appendParagraphs=(parent,content)=>{for(const t of content.filter(Boolean))parent.append(node('p','',t));};
+  function block(title,cls=''){const e=node('section','thread-block '+cls);e.append(node('h3','thread-heading',title));return e}
+  function resetThread(){thread=[];threadActions=null;panel.hidden=true;panel.replaceChildren();if(followDialog.open)followDialog.close();app.classList.remove('inline-read')}
+  const followDialog=node('dialog','thread-dialog');followDialog.setAttribute('aria-labelledby','thread-dialog-title');
+  const closeFollow=node('button','thread-close','×');closeFollow.type='button';closeFollow.setAttribute('aria-label','Закрыть');closeFollow.onclick=()=>followDialog.close();
+  const followForm=node('form','thread-form'), followTitle=node('h2','','Продолжим расклад?');followTitle.id='thread-dialog-title';
+  const followLabel=node('label','','Задай уточняющий вопрос');followLabel.htmlFor='thread-question';
+  const followInput=node('textarea','thread-question-input');followInput.id='thread-question';followInput.required=true;followInput.maxLength=2000;followInput.rows=4;followInput.placeholder='Что ещё тебе хочется понять?';
+  const followCounter=node('p','thread-count'),followSubmit=node('button','thread-gold','Продолжить расклад →');followSubmit.type='submit';
+  followForm.append(followTitle,followLabel,followInput,followCounter,followSubmit);
+  followDialog.append(closeFollow,followForm);app.append(followDialog);
+  followDialog.addEventListener('click',e=>{if(e.target===followDialog)followDialog.close()});
+  function newReading(){
+    const birth={};
+    for(const key of ['name','date','city','time','unknown','location','chart'])if(guided&&Object.hasOwn(guided,key))birth[key]=guided[key];
+    resetDraw();clearTimeout(timer);field.value='';resizeQuestion();
+    guided={...birth,repeat:true};if(!guide.open)guide.showModal();
+    renderGuide(10);window.scrollTo({top:0,behavior:'smooth'});
+  }
+  function actions(){
+    threadActions?.remove();threadActions=node('div','thread-actions');
+    const left=FOLLOWUP_LIMIT-(thread.length-1);
+    const counter=node('p','thread-count',left>0?'Осталось уточнений: '+left+' из '+FOLLOWUP_LIMIT:'Все '+FOLLOWUP_LIMIT+' уточнений завершены. Твой расклад целиком остаётся выше.');
+    threadActions.append(counter);
+    if(left>0){const next=node('button','thread-gold','Продолжить расклад →');next.type='button';next.onclick=()=>{followInput.value='';followCounter.textContent='Уточнение '+thread.length+' из '+FOLLOWUP_LIMIT;followDialog.showModal();followInput.focus()};threadActions.append(next)}
+    const fresh=node('button',left>0?'thread-secondary':'thread-gold','Сделать новый расклад');fresh.type='button';fresh.onclick=newReading;threadActions.append(fresh);
+    threadActions.append(node('p','thread-footnote','Расклад — символический способ взглянуть на ситуацию, не гарантия событий. Важные решения принимай с опорой на факты и, при необходимости, помощь специалистов.'));
+    panel.append(threadActions);
+  }
+  function followPlan(raw){
+    const base=AdaptiveSpread.analyze(raw),combined=AdaptiveSpread.analyze(thread.map(r=>r.plan.raw).join(' · ')+' · '+raw);
+    const theme=base.id==='general'?thread.at(-1).plan.theme:base.theme;
+    const finalTheme=theme||combined.theme||'self';
+    return {...base,id:'thread-followup',title:'Продолжение расклада',raw,question:raw,theme:finalTheme,roles:['Суть уточнения','Что важно понять','Возможное направление'].map(label=>({label,theme:finalTheme}))};
+  }
+  function drawFollowCards(){
+    // Rebuild the remaining deck from the original spread and every saved
+    // follow-up, including cards that have been dealt but not opened yet.
+    // Reload restores these IDs; starting a new spread resets both histories.
+    const used=new Set(currentCards.map(c=>c.id));
+    for(const round of thread)for(const card of round.cards)used.add(card.id);
+    return chooseCards(3,used);
+  }
+  function resultFor(round){return AdaptiveSpread.read(round.plan,round.cards,readingContext,readingMoment||new Date())}
+  const sensitive=raw=>/здоров|болезн|беремен|лечен|диагноз|смерт|лекарств|суицид|убийств/i.test(raw);
+  function connections(round,prior){
+    const older=prior.flatMap((r,i)=>r.cards.map((c,j)=>({c,item:r.result.items[j],round:i,role:r.plan.roles[j].label})));
+    const main=round.cards[0],last=round.cards.at(-1),first=prior[0],recent=prior.at(-1);
+    const shared=older.filter(o=>round.cards.some(c=>suit(c)===suit(o.c)));
+    const match=shared.at(-1)||older.at(-1);
+    const newMatch=round.cards.find(c=>suit(c)===suit(match.c))||main;
+    const newItem=round.result.items[round.cards.indexOf(newMatch)];
+    const orientation=match.c.reversed===newMatch.reversed?'Эти темы можно рассматривать вместе.':'Разная ориентация карт предлагает проверить, где привычный сценарий может измениться.';
+    const links=[
+      'Исходный вопрос «'+first.plan.raw+'» задал направление всего расклада. '+cardName(first.cards[0])+' в первой позиции связана с темой: '+first.result.items[0].core+'. Теперь уточнение «'+round.plan.raw+'» позволяет посмотреть на неё с другой стороны.',
+      'В предыдущих картах '+cardName(match.c)+' ('+match.role.toLowerCase()+') обозначает '+match.item.core+'. '+cardName(newMatch)+' добавляет новый акцент: '+newItem.core+'. '+orientation,
+      shared.length?'Повторяется символическая линия: '+suitThemes[suit(newMatch)]+'. Это повод сопоставить новые обстоятельства с тем, что уже стало заметным, а не считать новый расклад отдельным предсказанием.':'В новых картах появился иной смысловой акцент: '+suitThemes[suit(main)]+'. Он не отменяет предыдущие карты: предлагается исследовать другую сторону того же вопроса.',
+      'Последний вывод предыдущего разбора опирался на '+cardName(recent.cards.at(-1))+': '+recent.result.items.at(-1).core+'. Сейчас '+cardName(last)+' открывает возможное направление — '+round.result.items.at(-1).core+'. Сравни эти две идеи с тем, что происходит в действительности.'
+    ];
+    if(prior.length>1){
+      const counts={};for(const o of older)counts[suit(o.c)]=(counts[suit(o.c)]||0)+1;
+      const dominant=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0][0];
+      links.push('Во всей цепочке из '+prior.length+' предыдущих разборов чаще всего звучит тема «'+suitThemes[dominant]+'». Учитывай её вместе с новой трактовкой, сохраняя различие между наблюдаемыми фактами и символическими гипотезами.');
+    }
+    return links;
+  }
+  function buildReading(round,prior){
+    const result=round.result=resultFor(round), wrap=node('section','thread-reading');
+    if(!prior.length){wrap.append(node('h2','thread-chapter-title','Послание твоих карт'));const head=node('header','thread-question');head.append(node('span','thread-eyebrow','Твой вопрос'),node('p','',round.plan.raw));wrap.append(head);}
+    const main=block('Главное послание','thread-main');
+    const paras=result.summary.split(/\n\s*\n/).filter(Boolean);
+    const items=result.items, first=items[0], last=items.at(-1);
+    if(!sensitive(round.plan.raw)){
+      if(prior.length){
+        paras.unshift('Это продолжение твоего вопроса, а не новая история. '+cardName(round.cards[0])+' выводит на первый план '+first.core+'. Центральная карта '+cardName(round.cards[1])+' предлагает присмотреться к теме: '+items[1].core+'.');
+        paras.push('Возможное направление связано с '+cardName(round.cards.at(-1))+': '+last.core+'. '+sentence(last.text)+' Не воспринимай это как обещание конкретного события — важнее понять, какие варианты доступны тебе сейчас.');
+        paras.push(connections(round,prior)[1]);
+      }else{
+        paras.push('В начале расклада '+cardName(round.cards[0])+' указывает на символическую тему: '+first.core+'. В финале '+cardName(round.cards.at(-1))+' подчёркивает '+last.core+'. Их стоит читать вместе, сопоставляя то, с чего начинается ситуация, с возможным направлением её развития.');
+        if(items.length>2){const focus=items[Math.floor(items.length/2)];paras.push('Особое внимание стоит уделить середине расклада: '+sentence(focus.text)+' Здесь важна тема «'+focus.core+'». '+sentence(focus.tip));}
+      }
+    }
+    appendParagraphs(main,paras);wrap.append(main);
+    if(!sensitive(round.plan.raw)){
+      const detailBlock=block('Что говорят карты','thread-card-details');
+      for(const [i,c] of round.cards.entries()){
+        const item=items[i],itemRow=node('article','thread-card-detail'),art=node('div','thread-thumb'+(c.reversed?' reversed':''));
+        renderCardArt(art,c);const words=node('div','thread-card-copy');words.append(node('span','thread-eyebrow',(i+1)+'. '+round.plan.roles[i].label),node('h4','',cardName(c)),node('p','',sentence(item.text)+' Символическая тема: '+item.core+'. '+sentence(item.tip)));
+        itemRow.append(art,words);detailBlock.append(itemRow);
+      }wrap.append(detailBlock);
+      if(prior.length){const linked=block('Связь с предыдущим раскладом','thread-links');appendParagraphs(linked,connections(round,prior).filter((_,i)=>i!==1));wrap.append(linked)}
+      const step=block('Твой следующий шаг','thread-step');appendParagraphs(step,[sentence(last.tip),'Проверь, как этот совет соотносится с реальными обстоятельствами. Выбери один посильный шаг, который находится в твоей власти.']);wrap.append(step);
+    }return wrap;
+  }
+  function appendFollowRound(round,restore=false){
+    threadActions?.remove();threadActions=null;
+    const prior=thread.slice(0,-1), container=node('section','thread-round'), heading=node('h2','thread-round-title','Продолжение расклада'), count=node('p','thread-count','Уточнение '+prior.length+' из '+FOLLOWUP_LIMIT);
+    const question=node('p','thread-round-question','«'+round.plan.raw+'»'), intro=node('p','thread-reveal-status','Коснись каждой карты, чтобы открыть её.');intro.setAttribute('aria-live','polite');
+    const grid=node('div','thread-card-grid');container.append(count,heading,node('p','thread-question-label','Уточняющий вопрос'),question,intro,grid);panel.append(container);
+    let completed=false;
+    const finish=()=>{if(completed||round.revealed.length!==3||!container.isConnected)return;completed=true;intro.textContent='Все карты открыты.';container.append(buildReading(round,prior));actions();checkpoint()};
+    round.cards.forEach((c,i)=>{
+      const b=node('button','thread-card'+(round.revealed.includes(i)?' open':''));b.type='button';b.setAttribute('aria-label',round.revealed.includes(i)?cardName(c):'Открыть карту '+(i+1));
+      const flip=node('span','thread-flip'), backFace=node('span','thread-card-back'), face=node('span','thread-card-front'+(c.reversed?' reversed':''));renderCardArt(face,c);flip.append(backFace,face);
+      const name=node('span','thread-card-name',round.revealed.includes(i)?cardName(c):''),pos=node('span','thread-card-role',round.plan.roles[i].label);b.append(flip,name,pos);grid.append(b);
+      b.onclick=()=>{if(round.revealed.includes(i))return;round.revealed.push(i);b.classList.add('open');if(!reduced()){b.classList.add('flipping');setTimeout(()=>b.classList.remove('flipping'),560)}b.setAttribute('aria-label',cardName(c));name.textContent=cardName(c);intro.textContent='Открыто '+round.revealed.length+' из 3 карт';checkpoint();if(round.revealed.length===3)setTimeout(finish,reduced()?0:580)};
+    });
+    if(round.revealed.length===3)finish();
+    if(!restore)container.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'});
+  }
+  followForm.addEventListener('submit',e=>{e.preventDefault();const raw=followInput.value.trim();if(!raw||thread.length===0||thread.length-1>=FOLLOWUP_LIMIT||!thread.at(-1).result)return;const round={plan:followPlan(raw),cards:drawFollowCards(),revealed:[]};if(round.cards.length!==3||round.cards.some(c=>!c.id)){followCounter.textContent='В этой колоде недостаточно свободных карт. Начни новый расклад.';return}thread.push(round);followDialog.close();appendFollowRound(round);checkpoint()});
+  function showReading(){
+    if(!panel.hidden||!currentPlan||!currentCards.length)return;
+    interpret.hidden=true;app.classList.add('inline-read');panel.classList.add('inline-thread');panel.replaceChildren();panel.hidden=false;
+    thread=[{plan:currentPlan,cards:currentCards,revealed:currentCards.map((_,i)=>i)}];panel.append(buildReading(thread[0],[]));actions();
+    if(restoringSession&&Array.isArray(restoredPayload?.thread)){
+      for(const saved of restoredPayload.thread.slice(0,FOLLOWUP_LIMIT)){
+        if(!saved.plan?.raw||!Array.isArray(saved.plan.roles)||saved.plan.roles.length!==3||!thread.at(-1).result)break;
+        const cards=restoreCards(saved.cards,3);if(!cards)break;const round={plan:saved.plan,cards,revealed:[...new Set((saved.revealed||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<3))]};thread.push(round);appendFollowRound(round,true);
+      }
+    }checkpoint();
+  }
+  interpret.addEventListener('click',showReading);
+
+ async function draw(){const run=++generation;currentPlan=AdaptiveSpread.analyze(field.value.trim());if(!restoringSession&&guided){const theme=guided.repeat&&guided.category!==5?(themes[guided.category]||guided.plan.theme):(guided.plan.theme||themes[guided.category]);currentPlan={...currentPlan,id:'general',title:'Твой расклад',raw:guided.previous?'Предыдущий вопрос: '+guided.previous+'; уточнение: '+guided.raw:guided.raw,question:guided.question,theme,roles:['Суть ситуации','Что важно увидеть','Что может помочь','На что обратить внимание','Возможное направление'].map(label=>({label,theme}))}}else if(restoringSession&&restoredPayload?.plan)currentPlan=restoredPayload.plan;const cards=restoringSession?restoreCards(restoredPayload?.cards,currentPlan.roles.length):(preparedCards&&preparedCards.length===currentPlan.roles.length?preparedCards:chooseCards(currentPlan.roles.length));preparedCards=null;if(!cards)return;currentCards=cards;readingMoment=restoringSession?new Date(restoredPayload.moment):new Date();readingContext=restoringSession?restoredPayload.context:guided?(guided.chart||null):ExpertReading.profile();app.classList.add('draw-active');drawTitle.textContent=currentPlan.title;row.replaceChildren();row.dataset.scheme=currentPlan.id;const geometry=spreadGeometry(currentPlan.id,cards.length);row.style.setProperty('--spread-cols',geometry.cols);row.hidden=true;stack.hidden=false;stack.classList.remove('dealing');interpret.hidden=true;const live=()=>run===generation;
+ message.textContent='Перемешиваю колоду…';
+ await shuffleDeck(live);if(!live())return;
+ if(!restoringSession&&!reduced()){await flightBackReady;if(!live())return;}
+ message.textContent='Раскладываю карты…';
+ // Reserve the entire spread before dealing, keeping the table and destinations still.
  row.hidden=false;
- const origin=stack.getBoundingClientRect();stack.hidden=true;
  for(const [index,item] of cards.entries()){const card=document.createElement('button');card.type='button';card.className='draw-card'+(item.reversed?' is-reversed':'');card.setAttribute('aria-label',item.name+(item.reversed?', перевёрнутая':''));card.disabled=true;const inner=document.createElement('span');inner.className='draw-card-inner';const backFace=document.createElement('span');backFace.className='draw-card-back';const face=document.createElement('span');face.className='draw-card-face';renderCardArt(face,item,'draw-card-symbol');inner.append(backFace,face);const name=document.createElement('span');name.className='draw-card-name';name.textContent=item.name+(item.reversed?' ↧':'');const position=document.createElement('span');position.className='draw-position';position.textContent=(index+1)+'. '+currentPlan.roles[index].label;card.append(inner,name,position);const xy=geometry.points[index];card.style.gridColumn=xy[0]+' / span 2';card.style.gridRow=String(xy[1]);row.append(card);card.addEventListener('click',()=>{detail.querySelector('h3').textContent=item.name+(item.reversed?' — перевёрнутая':'');renderCardArt(detail.querySelector('.draw-detail-art'),item);detail.querySelector('.draw-detail-art').style.transform=item.reversed?'rotate(180deg)':'none';detail.showModal()})}
- for(const card of row.children){const destination=card.getBoundingClientRect();card.classList.add('dealt');if(!restoringSession&&!reduced())card.animate([{transform:'translate('+((origin.left+origin.width/2)-(destination.left+destination.width/2))+'px,'+((origin.top+origin.height/2)-(destination.top+destination.height/2))+'px) rotate(-8deg) scale(.75)',opacity:0},{transform:'none',opacity:1}],{duration:280,easing:'cubic-bezier(.2,.7,.2,1)'});if(!restoringSession)await pause(reduced()?30:Math.min(140,630/cards.length));if(!live())return}
- for(const card of row.children){card.classList.add('revealed');card.disabled=false;if(!restoringSession)await pause(reduced()?30:Math.min(140,630/cards.length));if(!live())return}
- drawTitle.textContent=currentPlan.title;message.textContent='Ваш расклад готов · '+cards.length+' карт';interpret.hidden=false;
+ const deckBefore=stack.getBoundingClientRect();stack.classList.add('dealing');
+ const deckAfter=stack.getBoundingClientRect();
+ if(!restoringSession&&!reduced()){
+   const dx=deckBefore.left+deckBefore.width/2-deckAfter.left-deckAfter.width/2,dy=deckBefore.top+deckBefore.height/2-deckAfter.top-deckAfter.height/2;
+   const movement=stack.animate([{transform:'translate(-50%,-50%) translate('+dx+'px,'+dy+'px) scale('+(deckBefore.width/deckAfter.width)+')'},{transform:'translate(-50%,-50%) scale(1)'}],{duration:380,easing:'cubic-bezier(.22,.7,.25,1)'});
+   await pause(390);movement.cancel();if(!live())return;
  }
- form.addEventListener('submit',e=>{e.preventDefault();if(!field.value.trim()){field.focus();return}draw()});
+ for(const [index,card] of [...row.children].entries()){
+   const destination=card.querySelector('.draw-card-inner').getBoundingClientRect();
+   const top=[...packetCards].filter(c=>!c.classList.contains('dealt-from-stack')).sort((a,b)=>Number(b.style.zIndex)-Number(a.style.zIndex))[0];
+   const origin=top?.getBoundingClientRect()||stack.getBoundingClientRect();
+   if(!restoringSession&&!reduced()){
+     // Move only the ruby-backed physical card; labels stay attached to their table slots.
+     const flight=flightBack.cloneNode(false);flight.className='table-flight';flight.alt='';flight.setAttribute('aria-hidden','true');
+     Object.assign(flight.style,{left:origin.left+'px',top:origin.top+'px',width:origin.width+'px',height:origin.height+'px'});
+     flight.style.left=(origin.left+window.scrollX)+'px';flight.style.top=(origin.top+window.scrollY)+'px';document.body.append(flight);top?.classList.add('dealt-from-stack');
+     const dx=destination.left-origin.left,dy=destination.top-origin.top,sx=destination.width/origin.width,sy=destination.height/origin.height;
+     flight.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx*.58+'px,'+(dy*.58-12)+'px) rotate('+((index%2?1:-1)*3)+'deg) scale('+((1+sx)/2)+','+((1+sy)/2)+')',offset:.57},{transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')'}],{duration:480,easing:'cubic-bezier(.22,.65,.23,1)',fill:'forwards'});
+     await pause(485);flight.remove();if(!live())return;
+   }else top?.classList.add('dealt-from-stack');
+   card.classList.add('dealt');
+   if(!restoringSession&&!reduced())await pause(55);
+   if(!live())return;
+ }
+ if(!live())return;stack.hidden=true;resetShuffle();
+ for(const [i,card] of [...row.children].entries()){card.disabled=false;if(restoringSession&&(restoredPayload?.phase==='reading'||restoredPayload?.revealed?.includes(i))){card.classList.add('revealed');continue}card.setAttribute('aria-label','Открыть карту '+(i+1));card.addEventListener('click',event=>{if(card.classList.contains('revealed'))return;event.stopImmediatePropagation();card.classList.add('revealing','revealed');card.disabled=true;const show=()=>{card.classList.remove('revealing');card.disabled=false;card.setAttribute('aria-label',cards[i].name+(cards[i].reversed?', перевёрнутая':''));const opened=row.querySelectorAll('.revealed:not(.revealing)').length;message.textContent=opened===cards.length?'Все карты открыты. Давай внимательно разберём их послание.':'Открыто '+opened+' из '+cards.length+' карт';checkpoint();if(opened===cards.length)setTimeout(()=>{if(run===generation)showReading()},reduced()?0:360)};if(reduced())show();else setTimeout(()=>{if(run===generation)show()},790)},true)}
+ drawTitle.textContent=currentPlan.title;message.textContent=row.querySelectorAll('.revealed').length===cards.length?'Все карты открыты. Давай разберём их послание.':'Коснись карты, чтобы открыть её.';interpret.hidden=true;if(row.querySelectorAll('.revealed').length===cards.length)showReading();
+ }
+ let guided=null,guideStep=0,guideRun=0,preparedCards=null;const artCache=new Map();
+ const guide=document.createElement('dialog');guide.className='guided-reading';guide.setAttribute('aria-label','Твой персональный расклад');app.append(guide);
+ // Full-width, scrollable mobile artwork canvas keeps original 1:2 proportions.
+ const mobileGuide=matchMedia('(max-width:600px)');
+ const artSteps=new Set(['0','1','6','7','4','8','9','3']);
+ const guideBackgrounds=new Map();
+ function warmGuideBackgrounds(numbers){if(!mobileGuide.matches)return;for(const n of numbers){if(guideBackgrounds.has(n))continue;const img=new Image();img.decoding='async';img.onerror=()=>guideBackgrounds.delete(n);guideBackgrounds.set(n,img);img.src='assets/guided/'+n+'.webp';}}
+ const warmInitial=()=>warmGuideBackgrounds([1,2]);
+ if('requestIdleCallback' in window)window.requestIdleCallback(warmInitial,{timeout:1500});else window.addEventListener('load',warmInitial,{once:true});
+ function syncGuideCanvas(){
+   const existing=guide.querySelector(':scope > .guide-canvas');
+   if(!mobileGuide.matches||!artSteps.has(guide.dataset.screen)){
+     if(existing)existing.replaceWith(...existing.childNodes);
+     return;
+   }
+   if(existing){existing.dataset.screen=guide.dataset.screen;for(const node of [...guide.childNodes])if(node!==existing)existing.append(node);return;}
+   const canvas=document.createElement('div');canvas.className='guide-canvas';canvas.dataset.screen=guide.dataset.screen;
+   canvas.append(...guide.childNodes);guide.append(canvas);guide.scrollTop=0;
+ }
+ new MutationObserver(syncGuideCanvas).observe(guide,{childList:true});
+ mobileGuide.addEventListener('change',syncGuideCanvas);
+
+ const categories=[['♡','Отношения',''],['◇','Карьера и финансы',''],['✧','Развитие и самореализация',''],['☾','Состояние и ресурсы',''],['✺','Жизненный выбор',''],['✦','Другое (свой вопрос)','']];
+ const themes=['relationship','work','self','self','self','self'];
+ function element(tag,txt){const el=document.createElement(tag);if(txt)el.textContent=txt;return el}
+ function button(txt,fn){const b=element('button',txt);b.type='button';b.className='spread-submit';b.addEventListener('click',fn);return b}
+ function screen(step,title,copy){guide.replaceChildren();guide.dataset.screen=String(step);const previous={0:null,1:0,2:1,3:4,4:7,5:guided?.repeat?11:3,6:1,7:1,8:4,9:4,10:null,11:10}[step];const backBtn=button('‹ Назад',()=>{if(previous===null){guide.close();return}renderGuide(previous)});backBtn.className='guided-back';const head=element('div');head.className='guide-progress-head';const label=element('span','ТВОЙ РАСКЛАД');const total=guided?.repeat?3:9;const position=(guided?.repeat?{10:1,11:2,5:3}:{0:1,1:2,6:3,7:4,4:5,8:6,9:7,3:8,5:9})[step]||1;const number=element('span',position+' / '+total);head.append(label,number);const progress=element('div');progress.className='guide-progress';const fill=element('i');fill.style.width=(position/total*100)+'%';progress.append(fill);guide.append(backBtn,head,progress,element('h2',title),element('p',copy));}
+function emblem(){const e=element('div');e.className='guide-emblem';const star=element('span','✧');e.append(star);return e}
+function loadingRows(step,title,copy,labels,run,onDone,work){screen(step,title,copy);guide.querySelector('.guided-back').remove();guide.querySelector('h2').before(emblem());const list=element('div');list.className='guide-checklist';list.setAttribute('aria-live','polite');guide.append(list);const rows=labels.map(t=>{const r=element('div');r.className='guide-check';r.append(element('i'),element('span',t));list.append(r);return r});(async()=>{const pending=work?work():Promise.resolve(true);let ready=true;const rowDelay=900;for(let i=0;i<rows.length;i++){if(run!==guideRun||!guide.open)return;rows[i].classList.add('active');await pause(rowDelay);if(i===rows.length-1)ready=await pending;if(run!==guideRun||!guide.open)return;rows[i].classList.remove('active');if(ready){rows[i].classList.add('done');rows[i].firstChild.textContent='✓'}}await pause(300);if(run!==guideRun||!guide.open)return;if(ready){onDone()}else{const error=element('p','Карты пока не загрузились. Проверь соединение и попробуй ещё раз.');error.setAttribute('role','alert');guide.append(error,button('Повторить загрузку',()=>renderGuide(step)))}})()}
+function loadArt(item){if(!item.art)return Promise.resolve(false);if(artCache.has(item.id))return artCache.get(item.id);const task=new Promise(resolve=>{const img=new Image();img.decoding='async';img.fetchPriority='high';let finished=false;const finish=ok=>{if(finished)return;finished=true;clearTimeout(timer);resolve(ok);if(!ok)artCache.delete(item.id)};const timer=setTimeout(()=>finish(false),12000);img.onload=()=>{if(img.decode)img.decode().then(()=>finish(true),()=>finish(img.naturalWidth>0));else finish(true)};img.onerror=()=>finish(false);img.src=item.art});artCache.set(item.id,task);return task}
+function matrixBirthCard(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return null;const [y,m,d]=date.split('-').map(Number);const sum=n=>String(n).split('').reduce((a,b)=>a+Number(b),0);const reduce=n=>{while(n>22)n=sum(n);return n||22};const A=reduce(d),B=reduce(m),C=reduce(sum(y)),D=reduce(A+B+C),center=reduce(A+B+C+D);const index=({8:11,11:8,22:0})[center]??center;return {center,item:deck[index]};}
+async function prepareArt(){if(!preparedCards)preparedCards=chooseCards(5);const birth=matrixBirthCard(guided?.date);const images=birth?[...preparedCards,birth.item]:preparedCards;const results=await Promise.all(images.map(loadArt));return results.every(Boolean)}
+function prepareDraw(){return prepareArt()}
+
+function storyResponse(g){
+ const q=String(g.raw||g.question||'').toLowerCase().replace(/ё/g,'е');
+ const variants=[
+ [/не пиш|не отвеч|игнор|молчит|пропал|перестал.*общ/, 'Когда контакт становится тише','Неопределённость в общении может заставлять искать объяснение каждому молчанию. Но догадки не равны чувствам другого человека.','Посмотрим, что помогает прояснить дистанцию и сохранить собственные границы.'],
+ [/бывш|вернется|возвращ|примир|сошлись/, 'Связь с прошлым','Когда речь идёт о возвращении человека, важно учитывать не только воспоминания, но и причины, по которым отношения изменились.','Исследуем, что может помочь понять перспективу контакта и не повторять старый сценарий.'],
+ [/расстав|развод|разрыв|отпустить|разошл/, 'Между прошлым и будущим','Завершение отношений не обязательно означает мгновенную готовность двигаться дальше. Здесь важно дать место переживаниям и собственным потребностям.','Разберём, что удерживает связь и где можно найти опору для нового этапа.'],
+ [/свидан|встреч|увиж|встретим/, 'Встреча и её возможности','Предстоящая встреча может вызывать и интерес, и неопределённость. Не обязательно заранее предугадывать каждый её момент.','Посмотрим на степень открытости, ожидания и то, что поможет почувствовать себя естественно.'],
+ [/измен|предал|обман|ревн/, 'Вопрос доверия','Когда в отношениях возникает вопрос доверия, особенно важно отделить известные факты от догадок и понять, что для тебя неприемлемо.','Сосредоточимся на границах, ясности и возможностях честного разговора.'],
+ [/люб|чувств|отношен|партнер|парень|мужчин|девуш/, 'Что происходит между вами','В этой истории важно не только возможное развитие связи, но и то, насколько она отвечает твоим собственным желаниям.','Рассмотрим взаимность, расхождение ожиданий и доступные тебе способы прояснить ситуацию.'],
+ [/долг|кредит|ипотек|не хватает/, 'Финансовая опора','Когда деньги связаны с обязательствами, неопределённость может ощущаться особенно остро. Полезно отделить то, что требует решения сейчас, от более дальних возможностей.','В центре расклада — ресурсы, ограничения и направления, которые стоит проверить на практике.'],
+ [/заработ|зарабат|доход|зарплат|денег|деньг|финанс|прибыл/, 'Точка финансового роста','Твой запрос касается финансовой стороны жизни. Здесь важен не только желаемый доход, но и то, какие навыки, возможности и решения могут приблизить к нему.','Посмотрим, что уже есть в твоих руках, что тормозит движение и какой следующий шаг имеет смысл проверить.'],
+ [/бизнес|предприним|проект|клиент|свое дело/, 'Потенциал твоего дела','Развитие проекта часто требует одновременно смелости и ясности: куда направить усилия, что даёт отдачу, а что забирает ресурсы.','Рассмотрим возможности роста, узкие места и то, что важно проверить перед следующим шагом.'],
+ [/уволь|сменить работ|собесед|новая работ/, 'На пороге перемен','Вопрос о смене работы — это не только новый вариант, но и то, что важно сохранить: устойчивость, интерес и пространство для развития.','Разберём, что стоит оценить в привычном и новом направлении.'],
+ [/работ|карьер|началь|коллег|професс/, 'Твой профессиональный путь','В рабочих вопросах полезно различать то, что зависит от тебя, и условия, которые задают другие люди.','Посмотрим на сильные стороны, препятствия и возможности проявить себя.'],
+ [/переезд|переех|уехать|эмиграц|сменить город/, 'Движение к новому','Перемена места может быть одновременно мечтой и серьёзным решением. Важно понимать, что привлекает в новом пути и что остаётся позади.','Исследуем ресурсы, сомнения и условия, которые стоит прояснить заранее.'],
+ [/стоит ли|выбрать|выбор|что лучше|решени| или /, 'Внутренний компас','Перед выбором редко бывает достаточно одного простого «да» или «нет». Важно увидеть, что каждый вариант даёт и какой ценой.','Сравним возможные направления, твои потребности и то, что поможет принять собственное решение.'],
+ [/устал|выгор|апати|мотивац|нет сил/, 'Вернуться к себе','Если сил не хватает, ещё больше требований к себе не всегда помогает. Можно сначала понять, что истощает и что действительно восстанавливает.','Сосредоточимся на доступной опоре, источниках напряжения и мягком следующем шаге.'],
+ [/предназнач|призван|талант|самореализ|смысл/, 'Найти своё направление','Поиск своего пути — это не обязательно одно идеальное предназначение. Можно заметить, какие занятия дают ощущение интереса и смысла.','Посмотрим на способности, внутренние ограничения и направление, которое можно исследовать в реальности.'],
+ [/семь|родител|мама|папа|ребен|сестр|брат/, 'Связь с близкими','Семейные отношения могут объединять любовь, привычные роли и ожидания. При этом у каждого остаются собственные потребности.','Исследуем повторяющиеся ситуации, личные границы и возможности для диалога.'],
+ [/друг|подруг|дружб|приятел/, 'Круг доверия','В дружбе важно, чтобы внимание, уважение и поддержка были взаимными, а не превращались в обязательство.','Посмотрим, как складывается контакт и что помогает установить ясные границы.'],
+ [/тревог|страх|сомнен|пережив/, 'Когда не хватает ясности','Неопределённость иногда делает догадки громче фактов. Можно дать себе время увидеть, что известно, а что пока остаётся открытым.','Разберём, на что можно опереться и какой посильный шаг поможет обрести больше ясности.']
+ ];
+ if(g.plan?.id==='mixed'&&g.plan.topics?.length>1)return ['Когда всё переплетается','В твоём запросе пересекаются несколько важных тем: '+g.plan.topics.join(', ')+'. Не обязательно решать всё одновременно.','Посмотрим, какая трудность требует внимания первой, где есть доступная опора и что можно разделить на небольшие шаги.'];
+ const matched=variants.find(([pattern])=>pattern.test(q));
+ const fallback={relationship:['Что важно в этой связи','В отношениях полезно не терять из виду собственные потребности и реальные поступки другого человека.','Рассмотрим ожидания, текущую динамику и следующий шаг.'],work:['Твоё направление','В твоём запросе важно отделить имеющиеся ресурсы от внешних обстоятельств.','Посмотрим на возможности и на то, что поможет двигаться дальше.'],money:['Материальная опора','В финансовой ситуации есть то, что можно оценить и проверить уже сейчас.','Посмотрим на ресурсы, препятствия и возможные направления.'],self:['В поиске ясности','Твой вопрос стоит рассмотреть без спешки, отделяя желания от обстоятельств.','Посмотрим, что требует внимания и что может стать опорой.']};
+ return matched?matched.slice(1):fallback[g.plan?.id==='general'?(themes[g.category]||g.plan?.theme):g.plan?.theme]||fallback.self;
+}
+ function input(type,placeholder,value=''){const e=element(type==='textarea'?'textarea':'input');if(type!=='textarea')e.type=type;e.placeholder=placeholder;e.setAttribute('aria-label',placeholder);e.value=value;return e}
+ function renderGuide(step){guideStep=step;const run=++guideRun;checkpoint();warmGuideBackgrounds(({0:[1,2],1:[2,3,4],6:[3,4,5],7:[4,5,8],4:[5,6,7,8],8:[6,7,8],9:[7,8],3:[8]})[step]||[]);
+ if(step===10){
+   screen(10,'О чём спросим карты?','Выбери тему нового расклада.');
+   const grid=element('div');grid.className='guided-grid';
+   categories.forEach(([icon,title,sub],i)=>{const b=button('',()=>{guided.category=i;renderGuide(11)});b.className='guided-choice';b.append(element('b',icon),element('strong',title),element('small',sub));grid.append(b)});guide.append(grid);return;
+ }
+ if(step===11){
+   screen(11,'Задай новый вопрос','Тема: '+(categories[guided.category]?.[1]||'Твой вопрос')+'.');
+   const q=input('textarea','Твой вопрос…',guided.raw||'');q.maxLength=2000;q.rows=5;q.required=true;
+   q.addEventListener('input',()=>{guided.raw=q.value;checkpoint()});
+   guide.append(q,button('Сделать расклад',()=>{const raw=q.value.trim();if(!raw){q.focus();return}guided.raw=raw;guided.question=raw;guided.plan=AdaptiveSpread.analyze(raw);renderGuide(5)}));
+   if(!mobileGuide.matches)q.focus();return;
+ }
+ if(step===0){screen(0,'О чём спросим карты?','Выбери то, что сейчас для тебя важно.');const grid=element('div');grid.className='guided-grid';categories.forEach(([icon,title,sub],i)=>{const b=button('',()=>{guided.category=i;renderGuide(1)});b.className='guided-choice';b.append(element('b',icon),element('strong',title),element('small',sub));grid.append(b)});guide.append(grid)}
+ if(step===1){screen(1,'Расскажи, что тебя беспокоит','Опиши ситуацию своими словами. Не обязательно формулировать точный вопрос.');const q=input('textarea','Твоя история…',guided.raw||'');q.maxLength=2000;q.rows=5;q.addEventListener('input',()=>{guided.raw=q.value;checkpoint()});guide.append(q,button('Продолжить',()=>{if(!q.value.trim()){q.focus();return}guided.raw=q.value.trim();guided.plan=AdaptiveSpread.analyze(guided.raw);guided.question=guided.plan.question;renderGuide(guided.chart?3:6)}));if(!mobileGuide.matches)q.focus()}
+ if(step===2){screen(2,'Давай разберёмся вместе','Спасибо, что делишься своей историей. Предлагаю сосредоточиться на этом вопросе:');const q=input('textarea','Вопрос для карт',guided.question);q.rows=3;q.maxLength=2000;q.addEventListener('input',()=>{guided.question=q.value;checkpoint()});guide.append(element('small','Тема: '+(guided.plan.topics.join(', ')||(categories[guided.category]?.[1]||'Твой вопрос'))),q,button('Да, именно так',()=>{if(!q.value.trim()){q.focus();return}guided.question=q.value.trim();if(guided.chart)renderGuide(3);else renderGuide(6)}))}
+ if(step===6){loadingRows(6,'Вникаю в твою историю','Пусть этот момент будет только твоим.',['Знакомлюсь с твоим запросом','Выделяю главную тему','Подбираю направление расклада'],run,()=>renderGuide(7));return}
+ if(step===7){screen(7,'Здесь можно быть собой','Мы уже определили, что стоит рассмотреть подробнее.');const note=element('article');note.className='guide-response';const author=element('div');author.className='guide-author';author.append(emblem(),element('strong','Твой проводник · Таро'));const [heading,reflection,focus]=storyResponse(guided);note.append(author,element('h3',heading),element('p',reflection),element('p',focus));const excerpt=String(guided.raw||guided.question||'').trim();if(excerpt)note.append(element('blockquote',excerpt.length>140?excerpt.slice(0,137).trimEnd()+'…':excerpt));guide.append(note,button('Продолжить',()=>renderGuide(4)));return}
+ if(step===8){loadingRows(8,'Собираю твою звёздную карту','Соединяем данные рождения и тему расклада.',['Определяю Солнце, Луну и Асцендент','Рассчитываю центральный аркан рождения','Подготавливаю изображения карт'],run,()=>renderGuide(9),prepareArt);return}
+ if(step===9){const chart=guided.chart,sun=chart?.planets?.find(x=>x.id==='Sun'),moon=chart?.planets?.find(x=>x.id==='Moon');const signs=NatalEngine.signs||['Овен','Телец','Близнецы','Рак','Лев','Дева','Весы','Скорпион','Стрелец','Козерог','Водолей','Рыбы'];screen(9, 'Твоя звёздная карта', 'Данные готовы для символического разбора.');const card=element('div');card.className='guide-astro-trio';for(const [icon,label,value] of [['☉','Солнце',sun?signs[sun.sign]:null],['☽','Луна',moon&&!moon.uncertain?signs[moon.sign]:null],['↑','Асцендент',chart?.asc!=null?signs[Math.floor(chart.asc/30)]:null]]){const chip=element('div');chip.append(element('span',icon),element('small',label),element('strong',value||'Не определён'));card.append(chip)}guide.append(card);const birth=matrixBirthCard(guided.date);if(birth){const block=element('article');block.className='guide-birth-card';const image=element('div');image.className='guide-birth-art';renderCardArt(image,birth.item);const text=element('div');text.className='guide-birth-copy';block.append(element('div','ТВОЯ КАРТА РОЖДЕНИЯ'));text.append(element('h3',birth.center+' · '+birth.item.name));const meaning=["Тебе может быть уютно там, где есть свобода пробовать новое и менять направление. Твоя опора — любопытство и лёгкость. Важно не путать свободу с уходом от ответственности.", "Тебе может быть важно самостоятельно влиять на происходящее и видеть результат своих идей. Твоя опора — инициатива и мастерство. Не обязательно всё контролировать в одиночку.", "Твоя зона комфорта может быть связана с тишиной, наблюдением и доверием своему внутреннему голосу. Твоя опора — вдумчивость. Важно оставаться открытым к диалогу, а не замыкаться в себе.", "Тебе может быть особенно близко создание красоты, забота и ощущение изобилия. Твоя опора — способность растить идеи и отношения. Важно заботиться о себе не меньше, чем о других.", "Тебе может быть спокойнее, когда есть порядок, ясные правила и прочная основа. Твоя опора — ответственность и организованность. Оставляй место гибкости и чужой самостоятельности.", "Тебе может быть комфортно опираться на знания, ценности и осмысленные традиции. Твоя сила — делиться опытом. Важно позволять себе пересматривать убеждения.", "Тебе может быть особенно важно ощущать взаимность, красоту и гармонию в отношениях. Твоя опора — способность выбирать в согласии с сердцем. Важно не растворяться в чужих ожиданиях.", "Тебе может быть спокойнее, когда есть цель и ощущение движения вперёд. Твоя опора — решительность. Важно помнить, что остановка и отдых тоже часть пути.", "Тебе может быть комфортно ощущать внутреннюю энергию и возможность справляться с вызовами. Твоя опора — выдержка. Важно не превращать силу в давление на себя и других.", "Тебе может быть особенно важно личное пространство и время для размышлений. Твоя опора — самостоятельность и глубина. Важно не превращать уединение в изоляцию.", "Тебе может быть комфортно в движении, среди новых возможностей и перемен. Твоя опора — гибкость. Важно сочетать открытость случайностям с собственными решениями.", "Тебе может быть спокойнее, когда всё честно, понятно и сбалансировано. Твоя опора — способность видеть последствия решений. Важно не требовать идеальности от себя и окружающих.", "Тебе может быть близок нестандартный взгляд и способность замечать то, что другие пропускают. Твоя опора — переосмысление. Важно не делать самопожертвование привычкой.", "Тебе может быть комфортно освобождаться от отжившего и начинать заново. Твоя опора — способность обновляться. Важно различать здоровые перемены и импульсивное разрушение.", "Тебе может быть уютно в спокойном ритме, когда разные стороны жизни сочетаются. Твоя опора — терпение и чувство меры. Важно не избегать необходимых решений ради спокойствия.", "Тебе может быть важно ощущать вкус жизни, свободу желаний и материальную самостоятельность. Твоя опора — энергия и честность с собой. Важно различать удовольствие и зависимость.", "Тебе может быть близко стремление менять то, что перестало работать. Твоя опора — смелость пересматривать основания. Важно строить новое, а не только разрушать старое.", "Тебе может быть комфортно, когда есть вдохновение, мечта и возможность творить. Твоя опора — надежда. Важно подкреплять мечты конкретными действиями.", "Тебе может быть близок мир образов, эмоций и воображения. Твоя опора — чувствительность. Важно проверять тревожные догадки и сохранять связь с реальностью.", "Тебе может быть уютно в открытом общении, творчестве и возможности проявлять себя. Твоя опора — жизнелюбие. Важно не зависеть от постоянного признания окружающих.", "Тебе может быть важно чувствовать смысл происходящего и связь со своим опытом. Твоя опора — способность переосмысливать прошлое. Важно не жить в постоянном самоосуждении.", "Тебе может быть комфортно видеть целостную картину, соединять опыт и расширять горизонты. Твоя опора — открытость миру. Важно ценить уже достигнутое, не гонясь за совершенством."][deck.indexOf(birth.item)];const development=["Попробуй давать себе право начать с нуля, не требуя немедленного результата: маленькие эксперименты могут дать больше, чем бесконечная подготовка.", "Особое удовольствие может приносить момент, когда идея становится реальностью. Точка роста — выбирать приоритеты, а не распылять внимание.", "Внутренние ответы могут проявляться в паузах и наблюдении. Сверяй интуицию с фактами и не бойся озвучивать то, что для тебя важно.", "Создавая что-то своими руками или поддерживая близких, можно находить вдохновение. Позволяй себе принимать заботу, а не только отдавать её.", "Умение выстраивать систему помогает создавать устойчивость. Точка роста — отличать здоровые границы от стремления держать всё под контролем.", "Тебе может нравиться находить смысл за правилами и передавать накопленную мудрость. Оставляй пространство для собственного мнения, даже если оно отличается от привычного.", "Гармония не требует соглашаться со всеми. Прислушивайся к тому, чего хочешь именно ты, и выбирай отношения, в которых возможен настоящий взаимный отклик.", "Когда движение приносит энергию, легко взять на себя слишком многое. Пробуй выбирать направление осознанно и замечать момент, когда пора восстановить силы.", "Настоящая сила может проявляться через мягкость, способность выдерживать эмоции и уважать свои пределы. Необязательно доказывать стойкость каждый день.", "В тишине могут рождаться неожиданные открытия и ясность. Делись ими с теми, кому доверяешь, — глубина не обязана означать одиночество.", "Изменчивость может открывать новые двери, даже если первоначальный план нарушился. Сохраняй то, на что можешь опираться, пока осваиваешь новые обстоятельства.", "Тебе может быть важно видеть связь между выбором и последствиями. Позволяй себе менять решение, когда появляются новые сведения, без лишнего самоосуждения.", "Иногда именно пауза позволяет увидеть выход, который невозможно было заметить в спешке. Точка роста — отличать осмысленное ожидание от застоя и помнить, что твои потребности так же важны, как чужие.", "Завершение может освобождать место для следующего этапа. Важно не обесценивать прошлое: забери из него опыт и выбирай, что действительно пора отпустить.", "Способность соединять разные подходы может стать твоим ресурсом. Точка роста — не откладывать важный выбор бесконечно, даже если хочется сохранить привычный баланс.", "Замечая свои желания без стыда, можно лучше понять, что придаёт жизни вкус. Сохраняй возможность свободно выбирать, а не действовать из привычки или давления.", "Ты можешь замечать слабые места там, где остальные привыкли терпеть. Направляй эту смелость не только на перемены, но и на создание более прочной основы.", "Вдохновение может помогать увидеть перспективу даже в непростой момент. Дай мечте конкретную форму — небольшой шаг, который можно сделать уже сегодня.", "Богатое воображение может помогать творчеству и пониманию чувств. Когда появляется тревога, полезно вернуться к наблюдаемым фактам и дать себе время.", "Открытость и радость могут становиться источником энергии для тебя и близких. Помни, что не обязаны быть яркими все дни, и твоя ценность не зависит от чужой реакции.", "Размышления о пережитом могут помочь заметить, что действительно изменилось. Разрешай себе отпускать старые оценки и пробовать действовать из настоящего.", "Способность соединять разный опыт помогает видеть целое и открывать новые горизонты. Отмечай завершённые этапы, не превращая стремление к развитию в гонку."][deck.indexOf(birth.item)];text.append(element('p',meaning||'Символическая энергия центрального аркана.'),element('p',development||''),element('small','Символическая трактовка центра матрицы судьбы · зона комфорта'));block.append(image,text);guide.append(block)}guide.append(button('Продолжить',()=>renderGuide(3)));return}
+
+ if(step===3){screen(3,'На какой период заглянем?','Выбери горизонт для символического разбора.');for(const t of ['Ближайший месяц','3 месяца','Полгода','Год','Без привязки ко времени'])guide.append(button(t,()=>{guided.period=t;renderGuide(5)}))}
+ if(step===4){screen(4,'Давай познакомимся','Укажи данные рождения для персонального символического разбора.');const name=input('text','Как к тебе обращаться?',guided.name),date=input('date','Дата рождения',guided.date),city=input('text','Город рождения',guided.city),time=input('time','Время рождения',guided.time);date.max=new Date().toISOString().slice(0,10);const cities=element('div');cities.className='guided-city-options';let selected=guided.location||null;const refresh=()=>{cities.replaceChildren();if(selected&&city.value===selected.label)return;for(const c of CityAutocomplete.suggestions(city.value)){const b=button(c.label,()=>{selected=c;city.value=c.label;cities.replaceChildren();guided.city=c.label;guided.location=c;checkpoint()});cities.append(b)}};city.addEventListener('input',()=>{selected=null;guided.location=null;refresh()});const unknown=input('checkbox','Не знаю точное время');unknown.checked=!!guided.unknown;time.disabled=unknown.checked;unknown.addEventListener('change',()=>{time.disabled=unknown.checked;guided.unknown=unknown.checked;checkpoint()});for(const [label,control,key] of [['Имя',name,'name'],['Дата рождения',date,'date'],['Время рождения',time,'time'],['Город рождения',city,'city']]){const l=element('label',label);l.append(control);guide.append(l);if(control===city)guide.append(cities);control.addEventListener('input',()=>{guided[key]=control.value;checkpoint()})}const u=element('label','Не знаю точное время рождения');u.prepend(unknown);guide.append(u);const remember=input('checkbox','Запомнить мои данные на этом устройстве');const rememberLabel=element('label','Запомнить мои данные на этом устройстве');rememberLabel.prepend(remember);guide.append(rememberLabel);let saved=null;try{const p=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');if(p?.consent&&p.name&&p.date&&p.city&&(p.time||p.unknown))saved=p}catch{}if(saved){const offer=element('div');offer.className='guided-saved-birth';offer.append(element('p','Есть сохранённые данные: '+saved.name+' · '+saved.date+' · '+saved.city),button('Подставить мои данные',()=>{name.value=saved.name;date.value=saved.date;city.value=saved.city;time.value=saved.time||'';unknown.checked=!!saved.unknown;time.disabled=unknown.checked;selected=null;guided.location=null;Object.assign(guided,{name:name.value,date:date.value,city:city.value,time:time.value,unknown:unknown.checked});refresh();checkpoint();offer.remove()}));guide.insertBefore(offer,guide.querySelector('label'))}const error=element('p');error.setAttribute('role','alert');guide.append(error,button('Продолжить',()=>{try{if(!name.value.trim()||!date.value||date.value>date.max||(!unknown.checked&&!time.value))throw Error('Заполни имя, дату и время рождения.');const loc=selected||CityAutocomplete.suggestions(city.value).find(c=>c.label===city.value)||NatalEngine.findCity(city.value);if(!loc)throw Error('Выбери город из предложенного списка.');guided.chart=NatalEngine.calculate({date:date.value,time:time.value,unknown:unknown.checked,...loc});guided.location=loc;guided.name=name.value.trim();guided.date=date.value;guided.city=city.value;guided.time=time.value;guided.unknown=unknown.checked;if(remember.checked){try{const old=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');localStorage.setItem('tvoi-rasklad.profile.v1',JSON.stringify({name:guided.name,date:guided.date,city:guided.city,time:guided.unknown?'':guided.time,unknown:guided.unknown,gender:old?.gender||'neutral',location:{latitude:loc.latitude,longitude:loc.longitude,zone:loc.zone},consent:{version:'local-v0.1-2026-12-04',acceptedAt:new Date().toISOString()}}));app.dispatchEvent(new Event('guided-profile-saved'))}catch{throw Error('Не удалось сохранить данные в браузере. Сними галочку, чтобы продолжить без сохранения.')}}renderGuide(8)}catch(e){error.textContent=e.message}}),button('Пропустить',()=>{guided.chart=null;renderGuide(3)}))}
+
+ if(step===5){loadingRows(5,'Колода готовится к раскладу','Пять карт для твоего вопроса.',['Подбираю позиции расклада','Подготавливаю изображения карт','Открываю пространство расклада'],run,()=>{guide.close();field.value=guided.question;draw()},prepareArt);return}
+ }
+ function openGuide(){clearTimeout(timer);warmGuideBackgrounds([1,2]);preparedCards=null;guided={};if(!guide.open)guide.showModal();renderGuide(0)}
+ form.addEventListener('submit',e=>{e.preventDefault();openGuide()});
+ start.addEventListener('click',()=>{if(!restoringSession)openGuide()});
+ panel.querySelector('.reading-again').addEventListener('click',newReading);
+ guide.addEventListener('close',()=>{guideRun++;checkpoint();if(!app.classList.contains('draw-active'))field.focus({preventScroll:true})});
 
 
  // Contextual handoffs: only when the person explicitly chooses a related service.
@@ -319,9 +601,9 @@ function setFields(f,data){
 }
 function collect(){
  const service=activeService();if(!service)return null;
- const f=forms[service],result=results[service],phase=service==='tarot'?(app.classList.contains('reading-active')?'reading':app.classList.contains('draw-active')?'result':'form'):!result.hidden?'result':f.hidden?'loading':'form';
+ const f=forms[service],result=results[service],phase=service==='tarot'?(!panel.hidden?'reading':app.classList.contains('draw-active')?'result':'form'):!result.hidden?'result':f.hidden?'loading':'form';
  const snapshot={v:1,service,phase,fields:fieldsOf(f),scroll:window.scrollY,open:[...result.querySelectorAll('details')].map(d=>d.open),tab:result.dataset.natalTab||'0'};
- if(service==='tarot'&&phase!=='form'){snapshot.cards=currentCards.map(c=>({id:c.id,reversed:c.reversed}));snapshot.moment=readingMoment?.toISOString();snapshot.context=readingContext;}
+ if(service==='tarot'){snapshot.guided=guided;snapshot.guideStep=guideStep;snapshot.guideOpen=guide.open;}if(service==='tarot'&&phase!=='form'){snapshot.plan=currentPlan;snapshot.revealed=[...row.children].flatMap((c,i)=>c.classList.contains('revealed')?[i]:[]);snapshot.cards=currentCards.map(c=>({id:c.id,reversed:c.reversed}));snapshot.moment=readingMoment?.toISOString();snapshot.context=readingContext;snapshot.thread=thread.slice(1).map(r=>({plan:r.plan,cards:r.cards.map(c=>({id:c.id,reversed:c.reversed})),revealed:r.revealed}));}
  if(service==='year'&&phase!=='form')snapshot.cards=yearCards.map(c=>({id:c.id,reversed:false}));
  if(service==='natal'&&phase!=='form'&&natalDraft){const {name,date,time,city,unknown,gender,recipient,location}=natalDraft;snapshot.birth={name,date,time,city,unknown,gender,recipient,location};}
  return snapshot;
@@ -345,7 +627,7 @@ async function restoreSession(){
   const f=forms[s.service],result=results[s.service];
   ({tarot:start,natal:natalLink,compat:compatLink,year:yearLink})[s.service].click();
   setFields(f,s.fields);if(s.service==='compat'){for(const prefix of ['self','partner'])f.elements[keyFor(prefix,'unknown')].dispatchEvent(new Event('change',{bubbles:true}))}
-  if(s.service==='tarot'){resizeQuestion();if(s.phase!=='form'&&field.value.trim()){await draw();if(s.phase==='reading'&&!interpret.hidden)interpret.click()}}
+  if(s.service==='tarot'){guided=s.guided||null;resizeQuestion();if(s.phase!=='form'&&s.plan){field.value=s.plan.question;await draw();if(s.phase==='reading'&&!interpret.hidden)interpret.click()}else if(s.guideOpen&&guided){guide.showModal();renderGuide(s.guideStep===6?4:s.guideStep||0)}}
   else {
    if(s.service==='natal'&&s.birth&&s.phase!=='form'){const b=s.birth;for(const k of ['name','date','time','city','gender'])if(f.elements[k])f.elements[k].value=b[k]||'';f.elements.recipient.value=b.recipient||'self';f.elements.unknown.checked=!!b.unknown;if(b.location){for(const k of ['latitude','longitude','zone'])f.elements[k].value=b.location[k]??''}}
    if(s.service==='natal')natalTimeState();if(s.service==='year')yearTimeState();
@@ -415,6 +697,7 @@ setTimeout(async()=>{try{await restoreSession()}catch{restoringSession=false;res
  dialog.querySelectorAll('[data-provider]').forEach(btn=>btn.addEventListener('click',()=>{selectedProvider=btn.dataset.provider;consentPanel.querySelector('.profile-selected-provider').textContent=selectedProvider;consentPanel.querySelectorAll('input').forEach(el=>el.checked=false);consentPanel.querySelector('.profile-provider-status').textContent='';profileScreen('consent')}));
  consentPanel.querySelector('.profile-continue').addEventListener('click',()=>{const missing=[...consentPanel.querySelectorAll('.legal-registration input')].find(el=>!el.checked);if(missing){missing.reportValidity();missing.focus();return}consentPanel.querySelector('.profile-provider-status').textContent='Вход через '+selectedProvider+' пока не подключён. Вы можете сохранить данные на этом устройстве.'});
  form.addEventListener('submit',e=>{e.preventDefault();const v=new FormData(form),next={gender:String(v.get('gender')||'neutral'),name:String(v.get('name')||'').trim(),date:String(v.get('date')||''),time:v.has('unknown')?'':String(v.get('time')||''),unknown:v.has('unknown'),city:String(v.get('city')||'').trim(),consent:{version:'local-v0.1-2026-12-04',acceptedAt:new Date().toISOString()}};if(!v.has('localConsent')){status.textContent='Поставьте галочку согласия на локальное сохранение данных.';form.elements.localConsent.focus();return;}if(!form.checkValidity()){status.textContent='Проверьте дату и другие поля формы.';form.reportValidity();return;}const source=pendingChart||profile;if(['date','time','city','unknown'].every(k=>next[k]===source[k])&&validLocation(source.location))next.location=validLocation(source.location);try{localStorage.setItem(key,JSON.stringify(normalizeProfile(next)))}catch{status.textContent='Не удалось сохранить данные в этом браузере.';return}profile=normalizeProfile(next);pendingChart=null;status.textContent='✓ Данные сохранены! В сервисах они будут подставляться автоматически.';refreshAvatar();fillAll();if(fromReminder){fromReminder=false;returnFocus=null;}savedDialog.showModal();});
+ app.addEventListener('guided-profile-saved',()=>{try{profile=normalizeProfile(JSON.parse(localStorage.getItem(key)||'null'));refreshAvatar();fillAll()}catch{}});
  dialog.querySelector('.profile-delete').addEventListener('click',()=>{if(!confirm('Удалить данные профиля с этого устройства?'))return;try{localStorage.removeItem(key)}catch{status.textContent='Не удалось удалить данные.';return}profile={};fillAll();loadProfile();refreshAvatar();status.textContent='Сохранённые данные удалены.'});
  [['.compatibility',0],['.service-card.natal',1],['.service-card.forecast',2]].forEach(([selector,i])=>app.querySelector(selector).addEventListener('click',()=>{const [s,m]=fields[i];apply(app.querySelector(s),m)},true));
  fields.forEach(([s,m])=>{const target=app.querySelector(s);target?.addEventListener('reset',()=>setTimeout(()=>apply(target,m),0))});
