@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "model": "deepseek-flash",
   "max_tokens": 1200,
   "daily_limit": 3,
