@@ -264,3 +264,26 @@
   #app .thread-dialog {width:min(90vw,720px);padding:36px 48px;}
   #app .guided-reading :focus-visible,#app .inline-thread :focus-visible {outline:2px solid #ffe4a9;outline-offset:3px;}
 }
+
+/* Original desktop art, independent of all live text and card elements. */
+@media (min-width: 900px) {
+  #app .guided-reading {
+    background: #16060d url('assets/desktop-velvet-v1.webp') center / cover no-repeat;
+    box-shadow: inset 0 0 40px #0803055c, 0 25px 85px #000b;
+  }
+  #app .guided-reading .guided-grid {max-width: min(76%, 980px);}
+  #app .guided-reading > textarea, #app .guided-reading > label {max-width: 68%;}
+  #app .guided-reading[data-screen="9"] {padding-inline:clamp(50px,10vw,160px);}
+  #app.draw-active:not(.reading-active) .spread-scene {
+    background:#16060d url('assets/desktop-velvet-v1.webp') center top / max(100%, 900px) auto no-repeat;
+  }
+  #app.draw-active:not(.reading-active) .draw-stage {padding-top:clamp(35px,5vh,60px);min-height:max(100svh,56.3vw);}
+  #app.draw-active:not(.reading-active) .draw-title {display:block!important; font:400 clamp(36px,3.8vw,60px)/1.1 Georgia,serif;color:#f9d99d;text-shadow:0 2px 9px #0f0509;margin:0 auto 15px;}
+  #app.draw-active:not(.reading-active) .draw-title::after {content:'✦';display:block;font:400 20px/1.3 Georgia,serif;color:#f4c47d;width:220px;margin:6px auto 0;background:linear-gradient(90deg,transparent,#c99a51) left center/44% 1px no-repeat,linear-gradient(90deg,#c99a51,transparent) right center/44% 1px no-repeat;}
+  #app.draw-active:not(.reading-active) .draw-stage:not(:has(.shuffle-stack:not([hidden]))) .draw-row[data-scheme=general]::before {content:'';position:absolute;z-index:-1;left:50%;top:50%;width:min(90%,560px);aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #d5a1559c;border-radius:50%;box-shadow:0 0 0 13px #d5a15520,inset 0 0 0 12px #d5a15522;pointer-events:none;}
+  #app.draw-active:not(.reading-active) .draw-row[data-scheme=general] {max-width:min(70vw,660px);gap:8px 18px;}
+  #app.draw-active:not(.reading-active) .draw-row[data-scheme=general] .draw-card-inner {max-width:clamp(76px,12.7vh,134px);}
+  #app .inline-thread {background-color:#1b0811;background-image:linear-gradient(#1b081155,#1b081155),url('assets/reading-velvet-v1.webp');background-repeat:repeat,repeat-y;background-size:100% auto;}
+  #app .inline-thread .thread-block p {overflow-wrap:anywhere;}
+  #app .inline-thread .thread-card-detail {min-width:0;}
+}
