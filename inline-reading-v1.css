@@ -207,3 +207,60 @@
   #app .inline-thread .thread-card-detail{gap:11px;grid-template-columns:clamp(68px,22vw,99px) minmax(0,1fr)}
   #app .inline-thread .thread-card-grid{padding:22px 4px 24px;gap:8px}
 }
+
+/* Desktop velvet adaptation — shared draw/reveal/session JavaScript is untouched.
+   Scoped to desktop; the existing mobile guide, table and thread remain unchanged. */
+@media (min-width: 900px) {
+  #app .guided-reading {
+    box-sizing: border-box;
+    width: min(94vw, 1500px); max-width: none; max-height: 94dvh;
+    min-height: min(72dvh, 640px); padding: clamp(24px, 3vw, 54px) clamp(36px, 8vw, 144px);
+    margin: auto; overflow: auto; color: #f8e6d1;
+    border: 1px solid #cba571; border-radius: 12px;
+    background: radial-gradient(ellipse at 50% 35%, #4b112b 0%, #230914 57%, #10050d 100%);
+    box-shadow: inset 0 0 80px #080305a6, 0 25px 85px #000b;
+  }
+  #app .guided-reading > h2 { font: 400 clamp(36px, 4vw, 62px)/1.13 Georgia,serif; color:#fbe2a9; margin:24px 0 12px; }
+  #app .guided-reading > h2::after { content:'✦'; display:block; font-size:22px; color:#f3cc89; margin:12px auto; width: min(36%, 380px); background:linear-gradient(90deg,transparent,#c99a51) left center/44% 1px no-repeat, linear-gradient(90deg,#c99a51,transparent) right center/44% 1px no-repeat; }
+  #app .guided-reading > p { font:400 clamp(17px,1.35vw,22px)/1.6 Georgia,serif; color:#f1ddc6; }
+  #app .guided-reading .guided-grid { display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; max-width: 980px; margin:32px auto; }
+  #app .guided-reading .guided-choice { min-height:130px; border:1px solid #c79c60; background:linear-gradient(135deg,#3b1328,#170711); border-radius:14px; color:#f6dfa6; padding:16px; }
+  #app .guided-reading .guided-choice b {font-size:38px; color:#e7ba75;}
+  #app .guided-reading .guided-choice strong {font:400 22px/1.3 Georgia,serif;}
+  #app .guided-reading .guided-choice:hover {border-color:#ffe3a3; background:#4a1630;}
+  #app .guided-reading > textarea, #app .guided-reading > label, #app .guided-reading > .guided-city-options, #app .guided-reading > .guided-saved-birth, #app .guided-reading > .guide-checklist {width:min(100%,760px); margin-left:auto; margin-right:auto;}
+  #app .guided-reading textarea, #app .guided-reading input:not([type=checkbox]) {color:#fce8d2;background:#260b1c; border-color:#c49a64; font-size:18px;}
+  #app .guided-reading > textarea {min-height:180px; resize:vertical;}
+  #app .guided-reading > .spread-submit {display:block; width:min(100%,430px); margin:16px auto; border:1px solid #f4d294; color:#291308; background:linear-gradient(#ffe6b4,#e8ba70 48%,#b77a3b); font:400 21px/1.25 Georgia,serif;}
+  #app .guided-reading .guide-response {max-width:920px;margin:26px auto;background:#260b1cd9;border-color:#c49a64;padding:28px 36px;}
+  #app .guided-reading .guide-response p {font-size:19px;line-height:1.65;}
+  #app .guided-reading[data-screen="9"] {display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr); align-content:center; gap:0 24px;}
+  #app .guided-reading[data-screen="9"]:not([open]) {display:none;}
+  #app .guided-reading[data-screen="9"] > :not(.guide-astro-trio):not(.guide-birth-card) {grid-column:1/-1;}
+  #app .guided-reading[data-screen="9"] .guide-astro-trio {grid-column:1;align-self:center;display:grid;grid-template-columns:1fr;gap:12px;margin:0;}
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {display:grid;grid-template-columns:45px 1fr;gap:3px 12px;align-items:center;text-align:left;background:none;border:none;border-bottom:1px solid #a87b4d80;border-radius:0;padding:16px 8px;}
+  #app .guided-reading[data-screen="9"] .guide-astro-trio span {grid-row:span 2;font-size:34px;}
+  #app .guided-reading[data-screen="9"] .guide-astro-trio small,#app .guided-reading[data-screen="9"] .guide-astro-trio strong {font:400 18px/1.3 Georgia,serif;}
+  #app .guided-reading[data-screen="9"] .guide-birth-card {grid-column:2/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:12px 24px;background:none;border:0;border-radius:0;padding:0;margin:0;text-align:center;}
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {grid-column:1;grid-row:1;}
+  #app .guided-reading[data-screen="9"] .guide-birth-art {grid-column:1;grid-row:2;width:min(100%,220px);margin:auto;}
+  #app .guided-reading[data-screen="9"] .guide-birth-copy {grid-column:2;grid-row:1/3;text-align:left;}
+  #app .guided-reading[data-screen="9"] .guide-birth-copy p {font:400 18px/1.6 Georgia,serif;}
+  #app.draw-active:not(.reading-active) .draw-stage {width:min(94%,1200px);}
+  #app.draw-active:not(.reading-active) .draw-row[data-scheme=general] {max-width:min(70vw,720px);gap:clamp(10px,1.5vw,22px);}
+  #app .draw-row[data-scheme] .draw-card-inner {aspect-ratio:2/3;}
+  #app .draw-interpret {display:none!important;}
+  #app .inline-thread {max-width:min(100%,960px);padding:40px clamp(36px,5vw,75px);margin:38px auto 0;border-radius:16px;background-size:100% auto;}
+  #app .inline-thread .thread-reading {gap:30px;}
+  #app .inline-thread :is(.thread-heading,.thread-round-title,.thread-chapter-title) {font-size:clamp(30px,2.7vw,43px);}
+  #app .inline-thread .thread-block p {font-size:clamp(18px,1.4vw,21px);line-height:1.65;}
+  #app .inline-thread .thread-card-detail {grid-template-columns:clamp(92px,9vw,145px) minmax(0,1fr);gap:24px;padding:24px 0;}
+  #app .inline-thread .thread-card-copy .thread-eyebrow,#app .inline-thread .thread-card-copy h4 {font-size:22px;}
+  #app .inline-thread .thread-card-copy p {font-size:18px;}
+  #app .inline-thread .thread-card-grid {max-width:650px;gap:20px;}
+  #app .inline-thread .thread-flip {max-width:170px;}
+  #app .inline-thread .thread-actions {grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;}
+  #app .inline-thread .thread-actions .thread-count,#app .inline-thread .thread-actions .thread-footnote {grid-column:1/-1;}
+  #app .thread-dialog {width:min(90vw,720px);padding:36px 48px;}
+  #app .guided-reading :focus-visible,#app .inline-thread :focus-visible {outline:2px solid #ffe4a9;outline-offset:3px;}
+}
