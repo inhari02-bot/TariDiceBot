@@ -46,7 +46,10 @@ def sync_config():
     global current, sync_ok
     while True:
         try:
-            with OPENER.open(CONFIG_URL, timeout=12) as res:
+            request = urllib.request.Request(
+                CONFIG_URL + '?check=' + str(int(datetime.datetime.now(datetime.timezone.utc).timestamp())),
+                headers={'Cache-Control': 'no-cache', 'Accept': 'application/json'})
+            with OPENER.open(request, timeout=12) as res:
                 c = decode_config(res.read(MAX_CONFIG + 1))
             with LOCK:
                 if c != current:
@@ -77,7 +80,25 @@ def admin_token():
 def methodology():
     data = METHOD.read_bytes()
     if not 1 <= len(data) <= 128000: raise ValueError('methodology size')
-    return data.decode('utf-8')
+    # The existing private active.json is loaded by systemd, never from the web root.
+    if b'PRIVATE KEY-----' in data or re.search(rb'\bsk-[A-Za-z0-9_-]{16,}\b', data):
+        raise ValueError('credential-like content')
+    obj = json.loads(data)
+    if not isinstance(obj, dict) or not obj:
+        raise ValueError('methodology JSON')
+    def check(value):
+        if isinstance(value, dict):
+            for name, child in value.items():
+                if name.lower().replace('-', '_') in {
+                    'api_key', 'deepseek_api_key', 'private_key', 'admin_token',
+                    'password', 'secret', 'access_token', 'ciphertext', 'encrypted_payload'
+                }:
+                    raise ValueError('forbidden methodology field')
+                check(child)
+        elif isinstance(value, list):
+            for child in value: check(child)
+    check(obj)
+    return json.dumps(obj, ensure_ascii=False)
 
 def readiness():
     try: key(); token = bool(admin_token())
