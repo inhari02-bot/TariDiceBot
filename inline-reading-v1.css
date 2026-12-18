@@ -627,3 +627,109 @@
     background-clip: padding-box;
   }
 }
+
+/* Star map review: align the two columns to the actual card, not the caption. */
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="9"][open] {
+    --map-card-width: clamp(149px, 30dvh, 286px);
+    --map-card-height: calc(var(--map-card-width) * 1.5);
+    --map-astro-height: clamp(54px, 9.2dvh, 83px);
+    --map-row-gap: clamp(5px, 1dvh, 10px);
+    width: min(94vw, 165dvh, 1448px);
+    grid-template-rows: 0 0 0 auto 0 var(--map-astro-height) calc(var(--map-card-height) - var(--map-astro-height) - var(--map-row-gap)) auto auto;
+    row-gap: var(--map-row-gap);
+    align-content: center;
+    padding-block: clamp(54px, 9.5dvh, 91px) clamp(18px, 4dvh, 36px);
+  }
+  #app .guided-reading[data-screen="9"] > p:not([role]) { display: none; }
+  #app dialog.guided-reading[data-screen="9"][open] > .guided-home { right: 24px; }
+  #app .guided-reading[data-screen="9"] .guide-birth-art {
+    width: min(100%, var(--map-card-width));
+    align-self: start;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio {
+    height: 100%;
+    box-sizing: border-box;
+    align-self: stretch;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {
+    align-content: center;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio small {
+    color: #ffe3a3;
+    font-weight: 600;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio strong {
+    color: #fff3da;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div > span {
+    display: block;
+    font-size: 0;
+    width: clamp(25px, 4.7dvh, 46px);
+    height: clamp(25px, 4.7dvh, 46px);
+    background: center / contain no-repeat;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div:nth-child(1) > span { background-image: url('assets/star-map/sun.webp'); }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div:nth-child(2) > span { background-image: url('assets/star-map/moon.webp'); }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div:nth-child(3) > span { background-image: url('assets/star-map/ascendant.webp'); }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy {
+    grid-row: 7;
+    padding-block: clamp(10px, 1.7dvh, 18px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(100%, calc(var(--map-card-width) + 10px));
+    min-height: clamp(35px, 5.2dvh, 44px);
+    padding: 3px 17px 5px;
+    font-size: clamp(11px, 1.25dvw, 15px);
+    line-height: 1.12;
+    letter-spacing: .025em;
+    border: 0;
+    border-image: none;
+    background: url('assets/star-map/card-label-frame.webp') center / 100% 100% no-repeat;
+  }
+  #app .guided-reading[data-screen="9"] > .spread-submit {
+    background: url('assets/star-map/continue.webp') center / 100% 100% no-repeat;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    margin: 0;
+    width: min(100%, clamp(270px, 37dvw, 500px));
+    height: clamp(54px, 8.7dvh, 79px);
+    padding: 6px 12%;
+    text-transform: uppercase;
+    color: #30200f;
+    font-weight: 700;
+    font-size: clamp(16px, 2.7dvh, 25px);
+  }
+  #app .guided-reading[data-screen="9"] > .spread-submit::after {
+    content: ' →' / '';
+    margin-inline-start: .45em;
+  }
+  #app .guided-reading[data-screen="9"] > .spread-submit:hover { filter: brightness(1.09); }
+}
+
+#app dialog.guided-reading[open] .guided-back { font-size: 0; }
+#app dialog.guided-reading[open] .guided-back::before {
+  content: '←' / '';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-2px);
+  font: 400 26px/1 Georgia, serif;
+}
+
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="9"][open] > .guided-home { grid-area: auto; }
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
+    white-space: nowrap;
+    min-height: clamp(36px, 5.2dvh, 44px);
+    padding-inline: 8px;
+    font-size: clamp(12px, 1.15vw, 15px);
+    letter-spacing: .02em;
+    width: min(100%, calc(var(--map-card-width) + 46px));
+  }
+}
