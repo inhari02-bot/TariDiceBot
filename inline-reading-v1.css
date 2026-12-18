@@ -531,3 +531,99 @@
     left: 12px;
   }
 }
+
+/* Star map: separate artwork and fluid content so a new reading cannot move the scene. */
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="9"][open] {
+    width: min(94vw, 165dvh, 1450px);
+    height: min(calc(100dvh - 26px), 930px);
+    max-height: calc(100dvh - 26px);
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+    grid-template-rows: 0 0 0 auto auto auto minmax(0, 1fr) auto auto;
+    gap: clamp(4px, 1dvh, 10px) clamp(14px, 2vw, 34px);
+    padding: clamp(55px, 10dvh, 95px) clamp(46px, 7vw, 105px) clamp(20px, 5dvh, 50px);
+    background: #100819 url('assets/star-map/scene.webp') center / 100% 100% no-repeat;
+    border: 0;
+  }
+  #app .guided-reading[data-screen="9"] > h2 {
+    color: #ffe4a8;
+    font-size: clamp(30px, min(5vw, 7dvh), 64px);
+    margin: 0;
+  }
+  #app .guided-reading[data-screen="9"] > p {
+    margin: 0 0 clamp(4px, 1dvh, 10px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio {
+    padding: clamp(6px, 1.2dvh, 13px) clamp(14px, 2vw, 27px);
+    gap: 0;
+    border: 1px solid transparent;
+    border-image: url('assets/star-map/astro-frame.webp') 36 85 / 14px 36px stretch;
+    background: #170c20aa;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 2px clamp(4px, 1vw, 14px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div + div {
+    border-inline-start: 1px solid #d5aa6877;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy {
+    min-height: 0;
+    max-height: none;
+    align-self: stretch;
+    overscroll-behavior: contain;
+    padding: clamp(12px, 2.4dvh, 24px) clamp(19px, 2.1vw, 34px);
+    border: 1px solid transparent;
+    border-radius: 18px;
+    border-image: url('assets/star-map/reading-frame.webp') 77 / 28px stretch;
+    background: #160c20c2;
+    box-shadow: none;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy h3 {
+    color: #ffe8b6;
+    font-size: clamp(18px, 3.3dvh, 30px);
+    line-height: 1.2;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy small {
+    display: block;
+    text-align: center;
+    border-block-start: 1px solid #dbb8786b;
+    padding-block-start: .45em;
+    font-style: italic;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-art {
+    align-self: end;
+    width: min(100%, clamp(115px, 32dvh, 315px));
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
+    border: 1px solid transparent;
+    border-image: url('assets/star-map/card-label-frame.webp') 32 64 / 12px 24px stretch;
+    border-radius: 14px;
+    padding: 8px clamp(14px, 1.7vw, 29px);
+    background: #170c20c2;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="9"][open] > :is(.guided-back,.guide-progress-head) {
+    grid-area: auto;
+  }
+  #app dialog.guided-reading[data-screen="9"][open] > .guided-back {
+    top: 16px;
+    left: 20px;
+  }
+  #app dialog.guided-reading[data-screen="9"][open] > .guide-progress-head {
+    top: 22px;
+    right: 24px;
+    text-shadow: 0 1px 5px #09050e, 0 0 4px #09050e;
+  }
+  #app dialog.guided-reading[data-screen="9"][open] > .guided-home { top: 54px; }
+  #app .guided-reading[data-screen="9"] :is(.guide-astro-trio,.guide-birth-card > div:first-child) {
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+}
