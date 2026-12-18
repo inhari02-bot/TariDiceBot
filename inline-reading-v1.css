@@ -493,3 +493,41 @@
   0% { transform: scale(1); opacity: .73; }
   75%, 100% { transform: scale(1.63); opacity: 0; }
 }
+
+
+/* Shared Back control, retaining the existing navigation and accessible name. */
+#app dialog.guided-reading[open] .guided-back {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid #e6b96f;
+  border-radius: 50%;
+  color: #ffe3a3;
+  background: #210c1bea;
+  box-shadow: inset 0 0 0 2px #e6b96f33, 0 0 10px #d7974640;
+  font: 400 26px/1 Georgia, serif;
+  cursor: pointer;
+}
+#app dialog.guided-reading[open] .guided-back:hover {
+  border-color: #ffe3a3;
+  background: #3b1424;
+}
+#app dialog.guided-reading[open] .guided-back:focus-visible {
+  outline: 2px solid #ffe3a3;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  #app dialog.guided-reading[open] .guided-back {
+    top: max(8px, env(safe-area-inset-top));
+    left: 12px;
+  }
+}
