@@ -452,51 +452,44 @@
   #app .guided-reading > .guide-progress-head > :first-child { display: none; }
 }
 
-/* Gold ornaments follow the approved mockup; the card itself remains unframed. */
-@media (min-width: 900px) {
-  #app .guided-reading[data-screen="9"] :is(.guide-astro-trio,.guide-birth-copy,.guide-birth-card > div:first-child) {
-    border: 1px solid transparent;
-    border-radius: 13px;
-    border-image: url("assets/star-map-gold-frame.svg") 25 / 21px stretch;
-    background: radial-gradient(ellipse at 42% 28%, #2b1539bd, #110b1ae8 73%);
-    box-shadow: none;
-  }
-  #app .guided-reading[data-screen="9"] .guide-astro-trio {
-    padding: 6px 12px;
-    gap: 0;
-  }
-  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {
-    border: 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    padding: 6px clamp(4px, .8vw, 12px);
-  }
-  #app .guided-reading[data-screen="9"] .guide-astro-trio > div + div {
-    border-inline-start: 1px solid #d6aa675e;
-  }
-  #app .guided-reading[data-screen="9"] .guide-birth-copy {
-    padding: clamp(13px, 2.2dvh, 23px) clamp(18px, 1.8vw, 30px);
-  }
-  #app .guided-reading[data-screen="9"] .guide-birth-copy h3 {
-    font-size: clamp(18px, min(2.2vw, 3.2dvh), 28px);
-  }
-  #app .guided-reading[data-screen="9"] .guide-birth-copy small {
-    display: block;
-    text-align: center;
-    border-block-start: 1px solid #d6aa6766;
-    margin-top: 8px;
-    padding-top: 6px;
-  }
-  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
-    border-image-width: 14px;
-    padding: 8px 17px;
-  }
-}
-
 @media (min-width: 900px) and (max-height: 700px) {
   #app dialog.guided-reading[data-screen="4"][open] { padding-block: 8px; }
   #app .guided-reading[data-screen="4"] > .guide-progress-head { margin-top: 21px; }
   #app .guided-reading[data-screen="4"] > .spread-submit { margin-block: 5px; }
   #app .guided-reading[data-screen="4"] > p[role="alert"]:empty { display: none; }
+}
+
+
+/* Keep the step number in the top-right slot, separate from the Home button. */
+@media (min-width: 900px) {
+  #app .guided-reading > .guide-progress-head,
+  #app .guided-reading[data-screen="8"] > .guide-progress-head,
+  #app .guided-reading[data-screen="9"] > .guide-progress-head {
+    position: absolute;
+    top: 17px;
+    right: 18px;
+    margin: 0;
+    z-index: 13;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  #app .guided-reading > .guided-home { right: 80px; }
+  #app .guided-reading[data-screen="8"][open] > .guide-emblem { margin-top: clamp(21px, 4.5dvh, 34px); }
+  #app .guided-reading[data-screen="4"][open] > .guided-back { margin-bottom: 8px; }
+}
+
+
+/* Water-like rings on the desktop star-map loading screen only. */
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  #app .guided-reading[data-screen="8"] > .guide-emblem::before,
+  #app .guided-reading[data-screen="8"] > .guide-emblem::after {
+    inset: 0;
+    animation: star-map-ripple 2.45s ease-out infinite;
+    pointer-events: none;
+  }
+  #app .guided-reading[data-screen="8"] > .guide-emblem::after { animation-delay: -1.225s; }
+}
+@keyframes star-map-ripple {
+  0% { transform: scale(1); opacity: .73; }
+  75%, 100% { transform: scale(1.63); opacity: 0; }
 }
