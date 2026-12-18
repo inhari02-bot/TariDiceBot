@@ -385,3 +385,118 @@
 #app .guided-reading .guided-home{position:absolute;top:12px;right:18px;z-index:12;color:#f6d99d;background:#210c1be8;border:1px solid #c69b60;border-radius:8px;padding:7px 12px;font:400 14px/1.3 Georgia,serif;cursor:pointer;}
 #app .guided-reading .guide-progress-head{margin-top:34px;}
 @media(max-width:899px){#app .guided-reading .guided-home,#app .thread-actions .thread-home{font-size:0;width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%;}#app .guided-reading .guided-home::after,#app .thread-actions .thread-home::after{content:'×';font:28px/1 Georgia,serif;color:#f6d99d;}#app .guided-reading .guided-home{top:max(8px,env(safe-area-inset-top));right:12px;}#app .thread-actions .thread-home{position:fixed;top:max(8px,env(safe-area-inset-top));right:12px;z-index:20;}#app .guided-reading .guide-progress-head{margin-top:0;}}
+
+/* Compact star-map loading and result; leave the mobile artwork layout untouched. */
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="8"][open] {
+    min-height: 0;
+    max-height: calc(100dvh - 24px);
+    padding-block: clamp(14px, 3dvh, 32px);
+    overflow: auto;
+  }
+  #app .guided-reading[data-screen="8"] > .guide-progress-head { margin: 34px 0 7px; }
+  #app .guided-reading[data-screen="8"] > .guide-emblem {
+    width: clamp(52px, 12dvh, 92px);
+    height: clamp(52px, 12dvh, 92px);
+    margin: clamp(21px, 5dvh, 36px) auto 10px;
+  }
+  #app .guided-reading[data-screen="8"] > .guide-emblem span { font-size: clamp(32px, 8dvh, 62px); }
+  #app .guided-reading[data-screen="8"] > h2 {
+    font-size: clamp(27px, min(4vw, 6dvh), 54px);
+    margin: 12px 0 6px;
+  }
+  #app .guided-reading[data-screen="8"] > h2::after { margin: 5px auto; font-size: 16px; }
+  #app .guided-reading[data-screen="8"] > p {
+    font-size: clamp(14px, 2.4dvh, 20px);
+    line-height: 1.4;
+    margin: 6px 0 12px;
+  }
+  #app .guided-reading[data-screen="8"] > .guide-checklist {
+    width: min(100%, 640px);
+    margin-block: clamp(12px, 3dvh, 24px) 2px;
+  }
+  #app .guided-reading[data-screen="8"] .guide-check { min-height: clamp(37px, 7.5dvh, 54px); }
+
+  #app .guided-reading[data-screen="9"] > .guided-back { min-height: 27px; }
+  #app .guided-reading[data-screen="9"] .guide-birth-art {
+    width: min(100%, clamp(110px, 32dvh, 285px));
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    background: transparent;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy h3 {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+
+/* The desktop guide shows the step number without a progress bar. */
+@media (min-width: 900px) {
+  #app .guided-reading > .guide-progress { display: none; }
+  #app .guided-reading > .guide-progress-head,
+  #app .guided-reading[data-screen="8"] > .guide-progress-head {
+    justify-content: flex-end;
+    margin: 32px 0 0;
+    font: 400 14px/1.35 Georgia, serif;
+    letter-spacing: 0;
+    color: #f8d99a;
+  }
+  #app .guided-reading[data-screen="9"] > .guide-progress-head { margin: 2px 0 0; }
+  #app .guided-reading > .guide-progress-head > :first-child { display: none; }
+}
+
+/* Gold ornaments follow the approved mockup; the card itself remains unframed. */
+@media (min-width: 900px) {
+  #app .guided-reading[data-screen="9"] :is(.guide-astro-trio,.guide-birth-copy,.guide-birth-card > div:first-child) {
+    border: 1px solid transparent;
+    border-radius: 13px;
+    border-image: url("assets/star-map-gold-frame.svg") 25 / 21px stretch;
+    background: radial-gradient(ellipse at 42% 28%, #2b1539bd, #110b1ae8 73%);
+    box-shadow: none;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio {
+    padding: 6px 12px;
+    gap: 0;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    padding: 6px clamp(4px, .8vw, 12px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div + div {
+    border-inline-start: 1px solid #d6aa675e;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy {
+    padding: clamp(13px, 2.2dvh, 23px) clamp(18px, 1.8vw, 30px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy h3 {
+    font-size: clamp(18px, min(2.2vw, 3.2dvh), 28px);
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-copy small {
+    display: block;
+    text-align: center;
+    border-block-start: 1px solid #d6aa6766;
+    margin-top: 8px;
+    padding-top: 6px;
+  }
+  #app .guided-reading[data-screen="9"] .guide-birth-card > div:first-child {
+    border-image-width: 14px;
+    padding: 8px 17px;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 700px) {
+  #app dialog.guided-reading[data-screen="4"][open] { padding-block: 8px; }
+  #app .guided-reading[data-screen="4"] > .guide-progress-head { margin-top: 21px; }
+  #app .guided-reading[data-screen="4"] > .spread-submit { margin-block: 5px; }
+  #app .guided-reading[data-screen="4"] > p[role="alert"]:empty { display: none; }
+}
