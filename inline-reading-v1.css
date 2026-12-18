@@ -733,3 +733,46 @@
     width: min(100%, calc(var(--map-card-width) + 46px));
   }
 }
+
+/* Final star-map control alignment and visual hierarchy. */
+@media (min-width: 900px) {
+  #app dialog.guided-reading[data-screen="9"][open] > .guided-home {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio > div {
+    row-gap: 0;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio small {
+    color: #ffebaf;
+    font-size: clamp(14px, 1.33vw, 21px);
+    font-weight: 700;
+    line-height: 1.13;
+  }
+  #app .guided-reading[data-screen="9"] .guide-astro-trio strong {
+    line-height: 1.15;
+    font-size: clamp(12px, 1.07vw, 17px);
+    transform: translateY(-1px);
+  }
+  #app dialog.guided-reading[data-screen="9"][open] > .spread-submit {
+    grid-column: 2;
+    justify-self: center;
+    max-width: 100%;
+    padding-inline: 8%;
+    text-align: center;
+  }
+  #app .guided-reading[data-screen="9"] > .spread-submit::after { content: none; }
+}
+#app dialog.guided-reading[open] .guided-back::before {
+  content: '';
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  background-color: currentColor;
+  --guide-back-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E");
+  -webkit-mask: var(--guide-back-arrow) center / contain no-repeat;
+  mask: var(--guide-back-arrow) center / contain no-repeat;
+}
