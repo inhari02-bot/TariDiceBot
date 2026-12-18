@@ -776,3 +776,20 @@
   -webkit-mask: var(--guide-back-arrow) center / contain no-repeat;
   mask: var(--guide-back-arrow) center / contain no-repeat;
 }
+
+/* Fine gold category icons; the separate mobile artwork is unchanged. */
+@media (min-width: 900px) {
+  #app .guided-reading[data-screen="0"] .guided-choice b {
+    font-size: 0;
+    width: clamp(54px, 10dvh, 82px);
+    height: clamp(54px, 10dvh, 82px);
+    background: var(--category-engraving) center / contain no-repeat;
+    filter: brightness(1.42) drop-shadow(0 0 .55px #e8ba72);
+  }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(1) { --category-engraving: url('assets/category-icons/relationships.webp'); }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(2) { --category-engraving: url('assets/category-icons/career.webp'); }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(3) { --category-engraving: url('assets/category-icons/growth.webp'); }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(4) { --category-engraving: url('assets/category-icons/resources.webp'); }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(5) { --category-engraving: url('assets/category-icons/choice.webp'); }
+  #app .guided-reading[data-screen="0"] .guided-choice:nth-child(6) { --category-engraving: url('assets/category-icons/other.webp'); }
+}
