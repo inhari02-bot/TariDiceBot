@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the Tvoy Rasklad auth service from an approved GitHub ref
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tvoy-rasklad-auth/update-from-github
+TimeoutStartSec=5min
