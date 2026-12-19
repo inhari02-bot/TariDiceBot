@@ -29,3 +29,42 @@ test('entrypoint mounts Telegram auth and issues a real local session',async()=>
   assert.equal((await fetch(base+'/api/history')).status,404);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));store.close()}
 });
+
+test('browser return uses private cookies, survives reload and never signs in a separate browser',async()=>{
+ const store=createHistory({path:':memory:',key:Buffer.alloc(32,8)});
+ const webhookSecret='p'.repeat(32),calls=[];
+ const server=makeAuthServer({store,webhookSecret,origin:'https://tvoyrasklad.ru',callTelegram:async(...a)=>calls.push(a)});
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ const base='http://127.0.0.1:'+server.address().port;
+ const h={'Content-Type':'application/json',Origin:'https://tvoyrasklad.ru'};
+ const post=(path,body,more={})=>fetch(base+path,{method:'POST',headers:{...h,...more},body:JSON.stringify(body)});
+ const mode={mode:'browser'},redeem='/api/auth/redeem',hook='/api/auth/telegram/webhook';
+ const trusted={'x-telegram-bot-api-secret-token':webhookSecret};
+ try{
+  const a=await post('/api/auth/start',{...mode,provider:'telegram'});assert.equal(a.status,200);
+  const c=await a.json();assert.deepEqual(Object.keys(c).sort(),['expiresIn','url']);
+  const id=new URL(c.url).searchParams.get('start').slice(5);
+  const pending=a.headers.get('set-cookie');
+  assert.match(pending,/^__Host-tr_pending=[\w.-]+; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-Age=300$/);
+  const [cookieHeader]=pending.split(';');
+  const current={Cookie:cookieHeader};
+  assert.ok(cookieHeader.includes(id));assert.ok(!c.url.includes(cookieHeader.split('.').at(-1)));
+  assert.equal((await (await post(redeem,mode)).json()).status,'guest');
+  assert.equal((await (await post(redeem,mode,current)).json()).status,'pending');
+  assert.equal((await post(redeem,mode,{...current,Origin:'https://example.test'})).status,403);
+  const q={callback_query:{id:'query-1',from:{id:123},message:{message_id:765,chat:{id:123,type:'private'}},data:'auth_'+id}};
+  assert.equal((await post(hook,q,trusted)).status,200);
+  assert.equal((await post(hook,q,trusted)).status,200);
+  const welcome=calls.filter(([method])=>method==='editMessageText');
+  assert.equal(welcome.length,1);assert.equal(welcome[0][1].message_id,765);
+  assert.equal(welcome[0][1].reply_markup.inline_keyboard[0][0].url,'https://tvoyrasklad.ru/?telegram_return=1');
+  assert.equal((await (await post(redeem,mode)).json()).status,'guest');
+  const done=await post(redeem,mode,current);
+  assert.equal((await done.json()).status,'authenticated');
+  const [session,cleared]=done.headers.getSetCookie();
+  assert.match(session,/^__Host-tr_session=.*; Path=\/; Secure; HttpOnly; SameSite=Strict/);
+  assert.match(cleared,/^__Host-tr_pending=;.*Max-Age=0$/);
+  assert.equal((await (await post(redeem,mode,{Cookie:session.split(';')[0]})).json()).status,'authenticated');
+  assert.equal((await (await post(redeem,mode,current)).json()).status,'expired');
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));store.close()}
+});

@@ -9,7 +9,7 @@ import {botAuthApi} from './bot-auth-api.mjs';
 export function makeAuthServer({store, webhookSecret, callTelegram, origin}) {
  const login=createBotLogin(store);
  const telegram=telegramAdapter({login,webhookSecret,callTelegram});
- const api=botAuthApi({login,telegram,origin});
+ const api=botAuthApi({login,telegram,origin,authenticate:token=>store.authenticate(token)});
  const server=createServer({requestTimeout:12000,headersTimeout:10000},async (req,res)=>{
   try{
    if(req.method==='GET'&&req.url==='/healthz'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"ok":true}');return}
@@ -33,7 +33,7 @@ function start(env){
  if(!env.AUTH_DB_PATH?.startsWith('/'))throw Error('An absolute, private database path is required');
  const store=createHistory({path:resolve(env.AUTH_DB_PATH),key});
  const callTelegram=async(method,data)=>{
-  if(!['sendMessage','answerCallbackQuery'].includes(method))throw Error('Unsupported bot method');
+  if(!['sendMessage','answerCallbackQuery','editMessageText'].includes(method))throw Error('Unsupported bot method');
   let r;try{r=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(7000)})}catch{throw Error('Telegram unavailable')}
   if(!r.ok||!(await r.json()).ok)throw Error('Telegram unavailable');
  };

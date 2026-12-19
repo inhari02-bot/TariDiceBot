@@ -1,5 +1,14 @@
+const challengeCookie='__Host-tr_pending';
+const sessionCookie='__Host-tr_session';
+const attributes='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
+const clearChallenge=challengeCookie+'='+attributes+'0';
+function readCookie(header,name){
+ if(typeof header!=='string')return '';
+ const matches=header.split(';').map(part=>part.trim()).filter(part=>part.startsWith(name+'='));
+ return matches.length===1?matches[0].slice(name.length+1):'';
+}
 // Mount behind the existing HTTPS origin, before static-file routing.
-export function botAuthApi({login,telegram,origin='https://tvoyrasklad.ru'}){
+export function botAuthApi({login,telegram,authenticate=()=>null,origin='https://tvoyrasklad.ru'}){
  return async function(req,res){
   const path=new URL(req.url,origin).pathname;
   if(!['/api/auth/start','/api/auth/redeem','/api/auth/telegram/webhook'].includes(path))return false;
@@ -15,7 +24,23 @@ export function botAuthApi({login,telegram,origin='https://tvoyrasklad.ru'}){
    if(path.endsWith('/start')){
     if(body.provider!=='telegram')return reply(400,{error:'Provider unavailable'});
     const challenge=login.start('telegram');
-    return reply(200,{...challenge,url:'https://t.me/TarotDiceBot?start=auth_'+challenge.id})
+    const url='https://t.me/TarotDiceBot?start=auth_'+challenge.id;
+    if(body.mode==='browser'){
+     const cookie=challengeCookie+'='+challenge.id+'.'+challenge.browserSecret+attributes+challenge.expiresIn;
+     return reply(200,{url,expiresIn:challenge.expiresIn},cookie);
+    }
+    return reply(200,{...challenge,url})
+   }
+   if(body.mode==='browser'){
+    const pending=readCookie(req.headers.cookie,challengeCookie);
+    if(authenticate(readCookie(req.headers.cookie,sessionCookie)))return reply(200,{status:'authenticated'},pending?clearChallenge:undefined);
+    if(!pending)return reply(200,{status:'guest'});
+    if(!/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(pending))return reply(200,{status:'expired'},clearChallenge);
+    const [id,secret]=pending.split('.');
+    const result=login.redeem(id,secret);
+    if(result.status==='pending')return reply(200,{status:'pending'});
+    if(result.status==='authenticated')return reply(200,{status:'authenticated'},[result.cookie,clearChallenge]);
+    return reply(200,{status:'expired'},clearChallenge);
    }
    const result=login.redeem(body.id,body.browserSecret);
    return reply(result.status==='invalid'?400:200,{status:result.status},result.cookie);
