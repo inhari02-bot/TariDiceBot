@@ -74,7 +74,7 @@ test('blind celebrity game keeps five explanations, one final name and no natal 
  try{
   assert.equal((await post(request)).status,403);assert.equal(calls.length,0);
   await post({action:'consent',version:1,allowed:true});
-  assert.deepEqual(await (await post(request)).json(),{reading:answer+'\n\nМоя ставка: Дэвид Боуи.',source:'deepseek',cardNotes:notes});
+  assert.deepEqual(await (await post(request)).json(),{reading:answer+'\n\nМоя ставка: Дэвид Боуи.',source:'deepseek',cardNotes:notes,gameGuess:'Дэвид Боуи'});
   const data=JSON.parse(calls[0].messages[1].content);assert.deepEqual(Object.keys(data),['question','cards']);assert.match(data.cards[2].position,/прославился/);
   mode='missing';assert.deepEqual(await (await post(request)).json(),{error:'incomplete-game'});
   mode='ambiguous';assert.deepEqual(await (await post(request)).json(),{error:'incomplete-game'});
