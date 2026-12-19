@@ -527,9 +527,17 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     const fetchOption={credentials:'same-origin',cache:'no-store',redirect:'error'};
     (async()=>{
       try{
-        const r=await fetch('/api/reading',{...fetchOption,signal:AbortSignal.timeout(3500)});
-        if(!r.ok||!r.headers.get('content-type')?.includes('application/json')||!(await r.json()).consent||!main.isConnected){fallback('Показан базовый разбор.');return;}
-      }catch{fallback('Трактовка сейчас недоступна. Показан базовый разбор.');return;}
+        let r;
+        for(let attempt=0;attempt<2;attempt++){
+          try{r=await fetch('/api/reading',{...fetchOption,signal:AbortSignal.timeout(8000)});if(r.status<500||attempt===1)break;}
+          catch(error){if(attempt===1)throw error;}
+          if(!main.isConnected)return;
+        }
+        if(!main.isConnected)return;
+        if(r.status===401){fallback('Вход не подтверждён. Показан базовый разбор.');return;}
+        if(!r.ok||!r.headers.get('content-type')?.includes('application/json')){fallback('Не удалось проверить доступ к трактовке. Показан базовый разбор.');return;}
+        if(!(await r.json()).consent){fallback('Разбор с ИИ не включён в профиле. Показан базовый разбор.');return;}
+      }catch{fallback('Сайт не ответил при проверке доступа к трактовке. Показан базовый разбор.');return;}
       const box=controls,feedback=status;
       {
         const cards=r=>r.cards.map((c,i)=>({id:c.id,reversed:!!c.reversed,position:r.plan.roles[i].label}));
@@ -537,11 +545,14 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         const body={question:round.plan.raw,period:round.plan.period,cards:cards(round),context:round.computed,cardNotes:true};
         if(first){body.firstQuestion=first.plan.raw;body.priorCards=cards(first);}
         try{
-          const res=await fetch('/api/reading',{...fetchOption,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(32000)});
+          const res=await fetch('/api/reading',{...fetchOption,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(48000)});
           if(!main.isConnected)return;
-          if(res.status===429){fallback('Дневной лимит исчерпан. Показан базовый разбор.');return;}
-          if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
+          if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
           const result=await res.json();
+          if(!res.ok){
+            const problem={busy:'Сервис занят другими раскладами. Показан базовый разбор.',limit:'Достигнут лимит разборов. Показан базовый разбор.',input:'Сайт не смог обработать запрос. Показан базовый разбор.','confirmation-required':'Разбор с ИИ не включён в профиле. Показан базовый разбор.','outside-reading-scope':'Этот вопрос не подходит для трактовки.','sign-in-required':'Вход не подтверждён. Показан базовый разбор.',provider:'Сервис трактовки не вернул ответ. Показан базовый разбор.'}[result?.error];
+            fallback(problem||'Трактовка сейчас недоступна. Показан базовый разбор.');return;
+          }
           if(result.source!=='deepseek'||typeof result.reading!=='string'||!result.reading.trim())throw Error('Unavailable');
           const section=node('div','thread-ai-result');
           section.append(node('p','thread-eyebrow','Трактовка'))
@@ -737,14 +748,8 @@ function storyResponse(g){
 
  if(step===3){
    screen(3,'На какой период заглянем?','Выбери горизонт для символического разбора.');
-   const choices=[];
-   const start=button('Сделать расклад',()=>{if(!guided.period)return;renderGuide(5)});
-   for(const [label,key] of AdaptiveSpread.periodButtons){
-     const choice=button(label,()=>{guided.period=key;for(const [control,id] of choices)control.setAttribute('aria-pressed',String(key===id));start.disabled=false});
-     choice.setAttribute('aria-pressed',String(guided.period===key));choices.push([choice,key]);guide.append(choice);
-   }
-   start.disabled=!guided.period;
-   guide.append(start);
+   let starting=false;
+   for(const [label,key] of AdaptiveSpread.periodButtons)guide.append(button(label,()=>{if(starting)return;starting=true;guided.period=key;renderGuide(5)}));
  }
  if(step===4){screen(4,'Давай познакомимся','Укажи данные рождения для персонального символического разбора.');const name=input('text','Как к тебе обращаться?',guided.name),date=input('date','Дата рождения',guided.date),city=input('text','Город рождения',guided.city),time=input('time','Время рождения',guided.time);date.max=new Date().toISOString().slice(0,10);const cities=element('div');cities.className='guided-city-options';let selected=guided.location||null;const refresh=()=>{cities.replaceChildren();if(selected&&city.value===selected.label)return;for(const c of CityAutocomplete.suggestions(city.value)){const b=button(c.label,()=>{selected=c;city.value=c.label;cities.replaceChildren();guided.city=c.label;guided.location=c;checkpoint()});cities.append(b)}};city.addEventListener('input',()=>{selected=null;guided.location=null;refresh()});const unknown=input('checkbox','Не знаю точное время');unknown.checked=!!guided.unknown;time.disabled=unknown.checked;unknown.addEventListener('change',()=>{time.disabled=unknown.checked;guided.unknown=unknown.checked;checkpoint()});for(const [label,control,key] of [['Имя',name,'name'],['Дата рождения',date,'date'],['Время рождения',time,'time'],['Город рождения',city,'city']]){const l=element('label',label);l.append(control);guide.append(l);if(control===city)guide.append(cities);control.addEventListener('input',()=>{guided[key]=control.value;checkpoint()})}const u=element('label','Не знаю точное время рождения');u.prepend(unknown);guide.append(u);const remember=input('checkbox','Запомнить мои данные на этом устройстве');const rememberLabel=element('label','Запомнить мои данные на этом устройстве');rememberLabel.prepend(remember);guide.append(rememberLabel);let saved=null;try{const p=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');if(p?.consent&&p.name&&p.date&&p.city&&(p.time||p.unknown))saved=p}catch{}if(saved){const offer=element('div');offer.className='guided-saved-birth';offer.append(element('p','Есть сохранённые данные: '+saved.name+' · '+saved.date+' · '+saved.city),button('Подставить мои данные',()=>{name.value=saved.name;date.value=saved.date;city.value=saved.city;time.value=saved.time||'';unknown.checked=!!saved.unknown;time.disabled=unknown.checked;selected=null;guided.location=null;Object.assign(guided,{name:name.value,date:date.value,city:city.value,time:time.value,unknown:unknown.checked});refresh();checkpoint();offer.remove()}));guide.insertBefore(offer,guide.querySelector('label'))}const error=element('p');error.setAttribute('role','alert');guide.append(error,button('Продолжить',()=>{try{if(!name.value.trim()||!date.value||date.value>date.max||(!unknown.checked&&!time.value))throw Error('Заполни имя, дату и время рождения.');const loc=selected||CityAutocomplete.suggestions(city.value).find(c=>c.label===city.value)||NatalEngine.findCity(city.value);if(!loc)throw Error('Выбери город из предложенного списка.');guided.chart=NatalEngine.calculate({date:date.value,time:time.value,unknown:unknown.checked,...loc});guided.location=loc;guided.name=name.value.trim();guided.date=date.value;guided.city=city.value;guided.time=time.value;guided.unknown=unknown.checked;if(remember.checked){try{const old=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');localStorage.setItem('tvoi-rasklad.profile.v1',JSON.stringify({name:guided.name,date:guided.date,city:guided.city,time:guided.unknown?'':guided.time,unknown:guided.unknown,gender:old?.gender||'neutral',location:{latitude:loc.latitude,longitude:loc.longitude,zone:loc.zone},consent:{version:'local-v0.1-2026-12-04',acceptedAt:new Date().toISOString()}}));app.dispatchEvent(new Event('guided-profile-saved'))}catch{throw Error('Не удалось сохранить данные в браузере. Сними галочку, чтобы продолжить без сохранения.')}}renderGuide(8)}catch(e){error.textContent=e.message}}),button('Пропустить',()=>{guided.chart=null;renderGuide(3)}))}
 
