@@ -7,7 +7,7 @@ test('protected public URL sends only the question, real cards, horizon and deri
  const origin='https://tvoyrasklad.ru',calls=[],catalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица'};
  const notes=['Habla claro.','Sin rodeos.','Mira los hechos.'];
  const answer='Первый ответ опирается на карты, вопрос и указанный срок. В качестве следующего шага стоит проверить, можно ли согласовать одно небольшое действие.';
- const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',daily:2,perAccount:1,cardCatalog:catalog,authenticate:token=>token==='mock-session'?'mock-account':null,
+ const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',daily:2,perAccount:1,quotaEnabled:true,cardCatalog:catalog,authenticate:token=>token==='mock-session'?'mock-account':null,
   fetchImpl:async(url,opt)=>{calls.push({url,opt});return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.parse(opt.body).response_format?JSON.stringify({reading:answer,cardNotes:notes}):answer}}]});}});
  const server=createServer((req,res)=>route(req,res).then(ok=>{if(!ok)res.writeHead(404).end()}));server.listen(0,'127.0.0.1');await once(server,'listening');
  const url='http://127.0.0.1:'+server.address().port+'/api/reading';
@@ -37,5 +37,25 @@ test('protected public URL sends only the question, real cards, horizon and deri
   assert.deepEqual(await (await post({action:'consent',version:1,allowed:false})).json(),{consent:false});
   assert.equal((await post(data)).status,403);
   assert.equal(calls.length,1);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
+});
+
+test('live mode does not enforce pilot daily caps, while consent still gates every provider call',async()=>{
+ const origin='https://tvoyrasklad.ru',cardCatalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица'};
+ let calls=0;
+ const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',daily:3,perAccount:2,cardCatalog,authenticate:token=>token==='mock-session'?'mock-account':null,
+  fetchImpl:async()=>{calls++;return Response.json({choices:[{finish_reason:'stop',message:{content:'На ближайшие полгода это не выглядит решённым вопросом. Спроси, какого шага вы оба хотите сейчас, и не принимай обещание за выполненную договорённость.'}}]});}});
+ const server=createServer((req,res)=>route(req,res).then(ok=>{if(!ok)res.writeHead(404).end()}));server.listen(0,'127.0.0.1');await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/reading';
+ const post=x=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,Cookie:'__Host-tr_session=mock-session'},body:JSON.stringify(x)});
+ const request={question:'Какой следующий шаг?',period:{band:'long',label:'Полгода'},cards:Object.keys(cardCatalog).map(id=>({id,reversed:false,position:'Тема'}))};
+ try{
+  assert.equal((await post(request)).status,403);
+  assert.equal((await post({action:'consent',version:1,allowed:true})).status,200);
+  for(let i=0;i<5;i++)assert.equal((await post(request)).status,200);
+  assert.equal(calls,5);
+  assert.equal((await post({action:'consent',version:1,allowed:false})).status,200);
+  assert.equal((await post(request)).status,403);
+  assert.equal(calls,5);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
 });
