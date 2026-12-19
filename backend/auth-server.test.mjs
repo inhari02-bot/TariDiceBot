@@ -57,7 +57,7 @@ test('browser return uses private cookies, survives reload and never signs in a 
   assert.equal((await (await post(redeem,mode)).json()).status,'guest');
   assert.equal((await (await post(redeem,mode,current)).json()).status,'pending');
   assert.equal((await post(redeem,mode,{...current,Origin:'https://example.test'})).status,403);
-  const q={callback_query:{id:'query-1',from:{id:123},message:{message_id:765,chat:{id:123,type:'private'}},data:'auth_'+id}};
+  const q={callback_query:{id:'query-1',from:{id:123,first_name:'Анна'},message:{message_id:765,chat:{id:123,type:'private'}},data:'auth_'+id}};
   assert.equal((await post(hook,q,trusted)).status,200);
   assert.equal((await post(hook,q,trusted)).status,200);
   const welcome=calls.filter(([method])=>method==='editMessageText');
@@ -65,11 +65,19 @@ test('browser return uses private cookies, survives reload and never signs in a 
   assert.equal(welcome[0][1].reply_markup.inline_keyboard[0][0].url,'https://tvoyrasklad.ru/?telegram_return=1');
   assert.equal((await (await post(redeem,mode)).json()).status,'guest');
   const done=await post(redeem,mode,current);
-  assert.equal((await done.json()).status,'authenticated');
+  assert.deepEqual(await done.json(),{status:'authenticated',displayName:'Анна'});
   const [session,cleared]=done.headers.getSetCookie();
   assert.match(session,/^__Host-tr_session=.*; Path=\/; Secure; HttpOnly; SameSite=Strict/);
   assert.match(cleared,/^__Host-tr_pending=;.*Max-Age=0$/);
-  assert.equal((await (await post(redeem,mode,{Cookie:session.split(';')[0]})).json()).status,'authenticated');
+  const sessionHeader={Cookie:session.split(';')[0]};
+  assert.deepEqual(await (await post(redeem,mode,sessionHeader)).json(),{status:'authenticated',displayName:'Анна'});
+  const logout='/api/auth/logout';
+  assert.equal((await post(logout,{}, {...sessionHeader,Origin:'https://example.test'})).status,403);
+  const left=await post(logout,{},sessionHeader);
+  assert.deepEqual(await left.json(),{status:'guest'});
+  assert.equal(left.headers.getSetCookie().length,2);
+  assert.ok(left.headers.getSetCookie().every(cookie=>cookie.endsWith('Max-Age=0')));
+  assert.deepEqual(await (await post(redeem,mode,sessionHeader)).json(),{status:'guest'});
   assert.equal((await (await post(redeem,mode,current)).json()).status,'expired');
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));store.close()}
 });

@@ -9,7 +9,7 @@ import {botAuthApi} from './bot-auth-api.mjs';
 export function makeAuthServer({store, webhookSecret, callTelegram, origin}) {
  const login=createBotLogin(store);
  const telegram=telegramAdapter({login,webhookSecret,callTelegram});
- const api=botAuthApi({login,telegram,origin,authenticate:token=>store.authenticate(token)});
+ const api=botAuthApi({login,telegram,origin,authenticate:token=>store.authenticate(token),profileName:owner=>store.displayName(owner),logout:token=>store.logout(token)});
  const server=createServer({requestTimeout:12000,headersTimeout:10000},async (req,res)=>{
   try{
    if(req.method==='GET'&&req.url==='/healthz'){res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"ok":true}');return}

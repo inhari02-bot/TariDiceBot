@@ -15,6 +15,7 @@ export function createHistory({path, key}) {
   db.exec(`
     PRAGMA foreign_keys=ON; PRAGMA secure_delete=ON;
     CREATE TABLE IF NOT EXISTS profiles(id TEXT PRIMARY KEY, provider TEXT NOT NULL, subject TEXT NOT NULL, UNIQUE(provider,subject));
+    CREATE TABLE IF NOT EXISTS profile_names(profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, payload TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS permissions(profile_id TEXT PRIMARY KEY REFERENCES profiles(id) ON DELETE CASCADE, history INTEGER NOT NULL DEFAULT 0, memory INTEGER NOT NULL DEFAULT 0, version TEXT NOT NULL, accepted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS entries(id TEXT PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE, service TEXT NOT NULL, created_at INTEGER NOT NULL, payload TEXT NOT NULL);
@@ -36,19 +37,21 @@ export function createHistory({path, key}) {
   const requirePermission=(id,kind)=>{if(permission(id)?.[kind]!==1)throw new Error('Consent required')};
   return {
     // Call only after provider identity is cryptographically verified by the server.
-    verifiedLogin(provider,subject) {
+    verifiedLogin(provider,subject,displayName='') {
       if(!['vk','telegram','max'].includes(provider)||!text(subject,256).trim())throw new TypeError('Invalid identity');
       db.prepare('INSERT INTO profiles VALUES(?,?,?) ON CONFLICT(provider,subject) DO NOTHING').run(randomUUID(),provider,subject);
       const {id}=db.prepare('SELECT id FROM profiles WHERE provider=? AND subject=?').get(provider,subject);
+      if(displayName)db.prepare('INSERT INTO profile_names VALUES(?,?) ON CONFLICT(profile_id) DO UPDATE SET payload=excluded.payload').run(id,seal(id,'display-name',{displayName}));
       const token=randomBytes(32).toString('base64url');
       db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
       db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),id,Date.now()+86400000);
-      return {token, cookie:'__Host-tr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=86400'};
+      return {token, displayName:this.displayName(id), cookie:'__Host-tr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=86400'};
     },
     authenticate(token) {
       if(typeof token!=='string'||!/^[-_a-zA-Z0-9]{43}$/.test(token))return null;
       return db.prepare('SELECT profile_id FROM sessions WHERE hash=? AND expires>?').get(digest(token),Date.now())?.profile_id??null;
     },
+    displayName(owner){const row=db.prepare('SELECT payload FROM profile_names WHERE profile_id=?').get(owner);return row?open(owner,'display-name',row.payload).displayName:''},
     logout(token){if(typeof token==='string')db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token))},
     revokeOtherSessions(owner,token){db.prepare('DELETE FROM sessions WHERE profile_id=? AND hash<>?').run(owner,digest(token))},
     consent(owner,{history,memory,version}){

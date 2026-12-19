@@ -11,7 +11,7 @@ export function telegramAdapter({login,webhookSecret,callTelegram}){
   }else if(q?.message?.chat?.type==='private'&&q.from?.id===q.message.chat.id){
    const match=typeof q.data==='string'&&q.data.match(/^auth_([A-Za-z0-9_-]{43})$/);
    if(match){
-    const ok=login.confirm('telegram',match[1],String(q.from.id));
+    const ok=login.confirm('telegram',match[1],String(q.from.id),q.from.first_name);
     const answer=callTelegram('answerCallbackQuery',{callback_query_id:q.id,text:ok?'Вход подтверждён. Вернитесь на сайт.':'Запрос недействителен или уже обработан.'});
     // Replace the prompt, so re-delivered callbacks do not add welcome messages.
     if(ok&&Number.isSafeInteger(q.message.message_id)&&q.message.message_id>0){
