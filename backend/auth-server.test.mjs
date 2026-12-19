@@ -49,6 +49,11 @@ test('browser return uses private cookies, survives reload and never signs in a 
   const [cookieHeader]=pending.split(';');
   const current={Cookie:cookieHeader};
   assert.ok(cookieHeader.includes(id));assert.ok(!c.url.includes(cookieHeader.split('.').at(-1)));
+  const noOrigin=(site)=>fetch(base+redeem,{method:'POST',headers:{'Content-Type':'application/json','Sec-Fetch-Site':site},body:JSON.stringify(mode)});
+  assert.equal((await noOrigin('same-origin')).status,200);
+  assert.equal((await noOrigin('same-site')).status,403);
+  assert.equal((await noOrigin('cross-site')).status,403);
+  assert.equal((await post(redeem,mode,{Origin:'https://example.test','Sec-Fetch-Site':'same-origin'})).status,403);
   assert.equal((await (await post(redeem,mode)).json()).status,'guest');
   assert.equal((await (await post(redeem,mode,current)).json()).status,'pending');
   assert.equal((await post(redeem,mode,{...current,Origin:'https://example.test'})).status,403);

@@ -15,7 +15,11 @@ export function botAuthApi({login,telegram,authenticate=()=>null,origin='https:/
   const reply=(status,data,cookie)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(cookie?{'Set-Cookie':cookie}:{})});res.end(JSON.stringify(data));return true};
   if(req.method!=='POST')return reply(405,{error:'Method not allowed'});
   const hook=path.endsWith('/webhook');
-  if(!hook&&req.headers.origin!==origin)return reply(403,{error:'Invalid origin'});
+  // Some same-origin fetches omit Origin under the page's no-referrer policy.
+  // Fetch Metadata is browser-controlled; do not accept same-site subdomains.
+  const source=req.headers.origin;
+  const sameOriginFetch=(source==null||source==='null')&&req.headers['sec-fetch-site']==='same-origin';
+  if(!hook&&source!==origin&&!sameOriginFetch)return reply(403,{error:'Invalid origin'});
   if(!String(req.headers['content-type']||'').startsWith('application/json'))return reply(415,{error:'JSON required'});
   try{
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>65536)return reply(413,{error:'Request too large'});chunks.push(chunk)}
