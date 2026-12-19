@@ -101,10 +101,42 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
  const deleteConsent=db.prepare('DELETE FROM reading_consent WHERE owner=?');
  const pruneConsent=db.prepare('DELETE FROM reading_consent WHERE accepted<?');
  const hasConsent=owner=>!!readConsent.get(owner,version,Date.now()-consentTTL);
+ const publicStatus=dbPath==='/state/reading-quota.sqlite';
+ if(publicStatus){
+  db.exec('CREATE TABLE IF NOT EXISTS reading_release_test(release TEXT PRIMARY KEY, result TEXT NOT NULL);');
+  const claim=db.prepare("INSERT OR IGNORE INTO reading_release_test VALUES('r4','pending')").run();
+  if(Number(claim.changes)===1){
+   const record=db.prepare("UPDATE reading_release_test SET result=? WHERE release='r4'");
+   setTimeout(async()=>{
+    let synthetic;
+    try{
+     synthetic=createPublicReading({origin,enabled:true,key,dbPath:':memory:',cardCatalog,authenticate:()=> 'synthetic-release-test',fetchImpl});
+     const ids=['wands-knight','swords-02','pentacles-03'];
+     const run=async(body)=>{
+      const req={method:'POST',url:'/api/reading',headers:{origin,'content-type':'application/json'},async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(body));}};
+      let code,data;
+      await synthetic(req,{writeHead(n){code=n;},end(raw){data=JSON.parse(raw);}});
+      return {code,data};
+     };
+     const input={question:'Как могут развиваться отношения двух вымышленных персонажей и что им стоит сделать?',period:{band:'long',label:'Полгода'},cardNotes:true,cards:ids.map((id,i)=>({id,reversed:false,position:['Суть ситуации','Что может помешать','Возможное направление'][i]}))};
+     if((await run(input)).code!==403)throw Error('consent');
+     if((await run({action:'consent',version:1,allowed:true})).code!==200)throw Error('consent');
+     const {code,data}=await run(input);
+     const valid=code===200&&data?.source==='deepseek'&&Array.isArray(data.cardNotes)&&data.cardNotes.length===3&&typeof data.reading==='string'&&/полгода|полугоди|шесть\s+месяцев|шести\s+месяцев|6\s+месяцев/iu.test(data.reading);
+     record.run(valid?'passed':code===200?'format-or-horizon':'provider-error');
+    }catch{try{record.run('failed');}catch{}}
+    finally{try{synthetic?.close();}catch{}}
+   },2000).unref();
+  }
+ }
  let active=0;
  const handle=async(req,res)=>{
-  if(new URL(req.url,origin).pathname!=='/api/reading')return false;
-  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Reading-Build':'r3'});res.end(JSON.stringify(body));return true;};
+  const url=new URL(req.url,origin);if(url.pathname!=='/api/reading')return false;
+  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Reading-Build':'r4'});res.end(JSON.stringify(body));return true;};
+  if(publicStatus&&req.method==='GET'&&url.searchParams.get('status')==='release'){
+   const report=db.prepare("SELECT result FROM reading_release_test WHERE release='r4'").get();
+   return reply(200,{build:'r4',dailyQuota:quotaEnabled,selfTest:report?.result||'unavailable'});
+  }
   if(!['GET','POST'].includes(req.method))return reply(405,{error:'method'});
   const o=req.headers.origin;
   if(o!==origin&&!((o==null||o==='null')&&req.headers['sec-fetch-site']==='same-origin'))return reply(403,{error:'origin'});
