@@ -65,6 +65,13 @@ function validate(input,cardCatalog){
  const period=t&&modes.has(t.band)&&symbolName(t.label,60)?{band:t.band,label:symbolName(t.label,60),point:t.point===true}:{band:'none',label:'Без привязки ко времени',point:false};
  return {question,firstQuestion,cards,priorCards:prior,period,context:contextForModel(input.context)};
 }
+const guessPositions=['Кого представляем','Жив ли человек: только игровая версия','Чем прославился','Какой запоминается публике','Зацепка для финальной ставки'];
+function publicFigureGame(input){
+ if(input.cards.length!==5||input.firstQuestion!==undefined)return false;
+ const q=input.question.toLowerCase().replace(/ё/g,'е');
+ return /(?:угад|отгад)/u.test(q)&&/(?:загад|загадоч)/u.test(q)&&/(?:звезд|знаменит|шоу[- ]?бизнес|публичн\S*\s+(?:человек|персон|фигур)|известн\S*\s+(?:человек|персон|личност|артист))/u.test(q);
+}
+const guessMethod='Это слепая игра «Угадай звезду», а не обычная трактовка. Отвечай по-русски, на ты, прямо и живо. До финала не проси подсказок. Получишь пять карт по порядку, без ответа ведущего. Каждая карта даёт отдельную предварительную версию по своей позиции; объясни, какой символ, образ или положение карты подсказал именно эту версию и чем она уточняет предыдущую. Пол, сфера, публичный образ и жив ли человек — только игровые предположения, не факты. Не выдумывай слухи и реальные события. Свяжи пять зацепок и обязательно назови одно имя публичного человека в guess, даже если уверенности нет. Не перечисляй несколько имён и не перекладывай ответ на человека. Выход строго JSON: reading — короткое устное подведение итогов без имени, cardNotes — пять непустых коротких заметок (по порядку), guess — только одно имя, без пояснений. Не обещай, что карты могут установить скрытую личность.';
 function budget(db,daily,perAccount){
  db.exec('CREATE TABLE IF NOT EXISTS reading_quota(day TEXT NOT NULL, owner TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day,owner));');
  return owner=>{
@@ -164,9 +171,10 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
   try{if(reserve&&!reserve(owner))return reply(429,{error:'limit'});}catch{return reply(503,{error:'limit-unavailable'});}
   active++;
   try{
-   const format=input.wantCardNotes===true;
-   const system=format?method+'\nВерни JSON-объект с полями reading (главный ответ, обычный текст) и cardNotes (массив строк: строго по одной на каждую карту в порядке входного списка). В каждом пояснении 1–2 простые фразы на вопрос человека именно с позиции этой карты: например, для «Суть ситуации» опиши, как это может выглядеть в жизни, а не как называется тема карты. Для «Что может помочь» назови действие; для «На что обратить внимание» — наблюдаемый сигнал; для «Возможного направления» — условие. Не выдумывай факты. Не пиши заголовки, названия карт или общие словарные значения в cardNotes.':method;
-   const body={model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:format?2500:1100,...(format?{response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]};
+   const game=publicFigureGame(input);
+   const format=input.wantCardNotes===true||game;
+   const system=game?guessMethod:format?method+'\nВерни JSON-объект с полями reading (главный ответ, обычный текст) и cardNotes (массив строк: строго по одной на каждую карту в порядке входного списка). В каждом пояснении 1–2 простые фразы на вопрос человека именно с позиции этой карты: например, для «Суть ситуации» опиши, как это может выглядеть в жизни, а не как называется тема карты. Для «Что может помочь» назови действие; для «На что обратить внимание» — наблюдаемый сигнал; для «Возможного направления» — условие. Не выдумывай факты. Не пиши заголовки, названия карт или общие словарные значения в cardNotes.':method;
+   const body={model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:format?2500:1100,...(format?{response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(game?{question:input.question,cards:input.cards.map((c,i)=>({...c,position:guessPositions[i]}))}:input)}]};
    const upstream=await fetchImpl(URL_DEEPSEEK,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
    if(!upstream.ok)return reply(502,{error:'provider'});
    const raw=await upstream.text();if(raw.length>256000)return reply(502,{error:'provider'});
@@ -178,6 +186,12 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
    const reading=symbolName(parsed?.reading,4200);
    if(!reading||reading.length<80)return reply(502,{error:'provider'});
    const notes=Array.isArray(parsed.cardNotes)&&parsed.cardNotes.length===input.cards.length?parsed.cardNotes.map(n=>symbolName(n,420)):null;
+   if(game){
+    const guess=symbolName(parsed?.guess,80);
+    if(!guess||!/^\p{L}[\p{L}\p{M} .’'\-]*$/u.test(guess)||!notes?.every(Boolean)||/^(?:не\b|не\s|никто|неизвестно|без ответа|нет данных)/iu.test(guess)||/^.*\s(?:или|либо|or)\s/iu.test(guess))
+     return reply(502,{error:'incomplete-game'});
+    return reply(200,{reading:clean(reading)+'\n\nМоя ставка: '+clean(guess)+'.',source:'deepseek',cardNotes:notes.map(clean)});
+   }
    return reply(200,{reading:clean(reading),source:'deepseek',...(notes?.every(Boolean)?{cardNotes:notes.map(clean)}:{})});
   }catch{return reply(502,{error:'provider'});}finally{active--;}
  };
