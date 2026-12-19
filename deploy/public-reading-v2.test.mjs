@@ -59,3 +59,25 @@ test('live mode does not enforce pilot daily caps, while consent still gates eve
   assert.equal(calls,5);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
 });
+
+test('blind celebrity game keeps five explanations, one final name and no natal context',async()=>{
+ const origin='https://tvoyrasklad.ru',cardCatalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица','major-03':'Императрица','major-04':'Император'};
+ const answer='Первый знак похож на сцену, но под конец версия сместилась в сторону музыки и выступлений перед большой аудиторией.';
+ const notes=['Первая версия: артист.','Это слабая догадка, пока без уверенности.','Здесь больше признаков музыки, чем кино.','Кажется, образ запоминается по выступлениям.','Последняя карта усиливает версию о певце.'];
+ let mode='ok';const calls=[];
+ const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',cardCatalog,authenticate:()=> 'synthetic-game-test',
+  fetchImpl:async(_url,opt)=>{const sent=JSON.parse(opt.body);calls.push(sent);const guess=mode==='ambiguous'?'Дэвид Боуи или Принс':'Дэвид Боуи';return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({reading:answer,cardNotes:mode==='missing'?notes.slice(0,4):notes,guess})}}]});}});
+ const server=createServer((req,res)=>route(req,res).then(ok=>{if(!ok)res.writeHead(404).end()}));server.listen(0,'127.0.0.1');await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/reading';
+ const post=x=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify(x)});
+ const request={question:'Я загадаю личность популярную из американского шоу-бизнеса, а ты через расклад должен её угадать.',period:{band:'year',label:'Год'},cards:Object.keys(cardCatalog).map(id=>({id,reversed:false,position:'Тема'})),context:{referenceDate:'2026-12-19'},cardNotes:true};
+ try{
+  assert.equal((await post(request)).status,403);assert.equal(calls.length,0);
+  await post({action:'consent',version:1,allowed:true});
+  assert.deepEqual(await (await post(request)).json(),{reading:answer+'\n\nМоя ставка: Дэвид Боуи.',source:'deepseek',cardNotes:notes});
+  const data=JSON.parse(calls[0].messages[1].content);assert.deepEqual(Object.keys(data),['question','cards']);assert.match(data.cards[2].position,/прославился/);
+  mode='missing';assert.deepEqual(await (await post(request)).json(),{error:'incomplete-game'});
+  mode='ambiguous';assert.deepEqual(await (await post(request)).json(),{error:'incomplete-game'});
+  mode='ok';const normal=await (await post({...request,question:'Кто из звёзд меня вдохновит в следующем году?'})).json();assert.equal(normal.reading,answer);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
+});
