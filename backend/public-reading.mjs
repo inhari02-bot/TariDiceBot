@@ -104,7 +104,7 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
  let active=0;
  const handle=async(req,res)=>{
   if(new URL(req.url,origin).pathname!=='/api/reading')return false;
-  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));return true;};
+  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Reading-Build':'r3'});res.end(JSON.stringify(body));return true;};
   if(!['GET','POST'].includes(req.method))return reply(405,{error:'method'});
   const o=req.headers.origin;
   if(o!==origin&&!((o==null||o==='null')&&req.headers['sec-fetch-site']==='same-origin'))return reply(403,{error:'origin'});
