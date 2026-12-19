@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {createPublicReading} from './public-reading.mjs';
+test('protected public URL sends only the question, real cards, horizon and derived facts',async()=>{
+ const origin='https://tvoyrasklad.ru',calls=[],catalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица'};
+ const answer='Первый ответ опирается на карты, вопрос и указанный срок. В качестве следующего шага стоит проверить, можно ли согласовать одно небольшое действие.';
+ const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',daily:2,perAccount:1,cardCatalog:catalog,authenticate:token=>token==='mock-session'?'mock-account':null,
+  fetchImpl:async(url,opt)=>{calls.push({url,opt});return Response.json({choices:[{finish_reason:'stop',message:{content:answer}}]});}});
+ const server=createServer((req,res)=>route(req,res).then(ok=>{if(!ok)res.writeHead(404).end()}));server.listen(0,'127.0.0.1');await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/reading';
+ const headers={'Content-Type':'application/json',Origin:origin,Cookie:'__Host-tr_session=mock-session'};
+ const data={question:'Могу ли наладить сотрудничество за год?',period:{band:'year',label:'Ближайший год'},aiConsent:true,cards:Object.keys(catalog).map(id=>({id,reversed:false,position:'Тема'})),
+  context:{referenceDate:'2026-12-19',horizonEnd:'2027-12-19',birthDate:'1979-01-03',city:'Private',matrix:{version:'tr-matrix-v1',ageConvention:'tr-age-marker-15m-v1',current:{arcana:17,from:'2026-11-17',untilExclusive:'2028-02-17'},relevant:{center:6,leftAxis:[11,10,17,5,6]}},astrology:{method:'natal-transits-at-request',hasBirthTime:false,natal:[{id:'Venus',sign:1,house:7}],transits:[{id:'Saturn',target:'Venus',angle:90,orb:1,house:7}]}}};
+ const post=(body,h=headers)=>fetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});
+ try{
+  assert.deepEqual(await (await fetch(url,{headers})).json(),{enabled:true});
+  assert.equal((await post(data,{...headers,Origin:'https://example.test'})).status,403);
+  assert.equal((await post(data,{...headers,Cookie:''})).status,401);
+  assert.equal((await post({...data,aiConsent:false})).status,400);
+  assert.equal((await post({...data,cards:[...data.cards,data.cards[0]]})).status,400);
+  assert.equal(calls.length,0);
+  assert.deepEqual(await (await post(data)).json(),{reading:answer,source:'deepseek'});
+  assert.equal(calls.length,1);assert.equal(calls[0].url,'https://api.deepseek.com/chat/completions');
+  const sent=JSON.parse(calls[0].opt.body);const payload=JSON.parse(sent.messages[1].content);
+  assert.equal(payload.period.label,'Ближайший год');assert.equal(payload.cards.length,3);
+  assert.equal(payload.context.matrix.current.arcana,17);
+  assert.deepEqual(payload.context.astrology.natal,[{id:'Venus',sign:1}]);
+  assert.deepEqual(payload.context.astrology.transits,[]);
+  assert.equal(sent.messages[1].content.includes('1979-01-03'),false);
+  assert.equal(sent.messages[1].content.includes('Private'),false);
+  assert.equal((await post(data)).status,429);
+  assert.equal(calls.length,1);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
+});

@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');require('./matrix-calc-v1.js');const m=globalThis.TvoyMatrix;
+const r=m.core('1984-10-31');
+assert.deepEqual(r.points,{left:4,top:10,right:22,bottom:9,center:9,nw:14,ne:5,se:4,sw:13,ancestryCenter:9,combinedCenter:18});
+assert.deepEqual(r.lines,{sky:19,earth:8,personal:9,paternal:18,maternal:18,social:9,spiritual:18,planetary:9});
+const sample=m.core('2008-09-11');assert.equal(sample.points.center,6);
+assert.deepEqual(sample.axes.top,[9,6,15,21,6]);assert.deepEqual(sample.axes.left,[11,10,17,5,6]);
+assert.deepEqual(sample.axes.right,[10,8,16,22,6]);assert.deepEqual(sample.axes.bottom,[3,12,9,15,6]);
+assert.equal(m.calculate('1998-02-17','2026-11-16').period.arcana,6);
+assert.deepEqual(m.calculate('1998-02-17','2026-11-17','2028-02-17').nextPeriods,[{arcana:11,from:'2028-02-17',untilExclusive:'2029-05-17'}]);
+assert.deepEqual(m.calculate('1998-02-17','2026-11-17').period,{arcana:17,from:'2026-11-17',untilExclusive:'2028-02-17'});
+assert.equal(m.calculate('2000-02-29','2001-05-29').period.from,'2001-05-29');
+assert.equal(m.calculate('2000-02-29','2005-02-28').period.from,'2005-02-28');
+assert.equal(m.calculate('2000-02-29','2080-02-29').period,null);
+assert.equal(m.calculate('2000-02-30','2026-12-19'),null);
+assert.equal(m.calculate('2027-01-01','2026-12-19'),null);
+console.log('PASS: reference base, screenshot axes, period changes, horizon boundaries, leap dates and invalid data.');
