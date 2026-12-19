@@ -7,7 +7,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const pageUrl=new URL(location.href);
  let returnFromBot=pageUrl.searchParams.get('telegram_return')==='1';
  if(returnFromBot){pageUrl.searchParams.delete('telegram_return');history.replaceState(history.state,'',pageUrl);}
- const key='tr.telegram-return-until';
+ const key='tr.telegram-return-until',pendingReadingKey='tr.pending-reading-consent-v1';
+ const optional=guest.querySelector('[name=readingConsentAtLogin]'),setting=member.querySelector('[name=readingConsentInProfile]'),settingStatus=member.querySelector('[data-reading-consent-status]');
+ let consentRun=0,lastConsent=false;
  let request=null,retry,activeUntil=0,generation=0,busy=false,openAfterReturn=returnFromBot;
  try{activeUntil=Number(sessionStorage.getItem(key))||0;openAfterReturn ||= activeUntil>Date.now()}catch{}
  function clearPending(){clearTimeout(retry);activeUntil=0;try{sessionStorage.removeItem(key)}catch{}}
@@ -17,6 +19,33 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
   return res.json();
  }
+ async function loadReadingConsent(){
+  const run=++consentRun;
+  if(!setting)return;
+  setting.disabled=true;settingStatus.textContent='';
+  try{
+   let pending=false;
+   try{pending=sessionStorage.getItem(pendingReadingKey)==='yes'&&Number(sessionStorage.getItem(key))>Date.now();sessionStorage.removeItem(pendingReadingKey);}catch{}
+   const r=pending?await post('/api/reading',{action:'consent',version:1,allowed:true}):await (async()=>{
+    const res=await fetch('/api/reading',{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(6000)});
+    if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
+    return res.json();
+   })();
+   if(run!==consentRun)return;
+   lastConsent=r.consent===true;setting.checked=lastConsent;setting.disabled=false;
+  }catch{if(run===consentRun){setting.checked=false;settingStatus.textContent='Не удалось проверить настройку. Откройте профиль ещё раз.';}}
+ }
+ setting?.addEventListener('change',async()=>{
+  if(dialog.dataset.accountState!=='authenticated'||setting.disabled)return;
+  const run=++consentRun,allowed=setting.checked;setting.disabled=true;
+  try{
+   const r=await post('/api/reading',{action:'consent',version:1,allowed});
+   if(run!==consentRun)return;
+   if(r.consent!==allowed)throw Error('Unavailable');
+   lastConsent=allowed;settingStatus.textContent=allowed?'Разбор включён.':'Разбор отключён. Вопросы не будут отправляться.';
+  }catch{if(run===consentRun){setting.checked=lastConsent;settingStatus.textContent='Не удалось сохранить настройку.';}}
+  finally{if(run===consentRun)setting.disabled=false;}
+ });
  function render(state,displayName){
   const signed=state==='authenticated';
   dialog.dataset.accountState=state;
@@ -46,7 +75,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(state==='pending'){
     activeUntil ||= Date.now()+300000;
     if(Date.now()<activeUntil)retry=setTimeout(check,2300);
-   }else{clearPending();returnFromBot=false;}
+   }else{if(state==='authenticated')loadReadingConsent();else{consentRun++;try{sessionStorage.removeItem(pendingReadingKey);}catch{}}clearPending();returnFromBot=false;}
   }).catch(()=>{
    if(generation!==version)return;
    render('guest');message('Не удалось проверить вход. Откройте профиль ещё раз.');
@@ -72,7 +101,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!/^https:\/\/t\.me\/TarotDiceBot\?start=auth_[A-Za-z0-9_-]{43}$/.test(result.url)||result.browserSecret)throw Error('Invalid response');
    activeUntil=Date.now()+Math.min(300000,Number(result.expiresIn)*1000||300000);
    openAfterReturn=true;
-   try{sessionStorage.setItem(key,String(activeUntil))}catch{}
+   try{sessionStorage.setItem(key,String(activeUntil));if(optional?.checked)sessionStorage.setItem(pendingReadingKey,'yes');else sessionStorage.removeItem(pendingReadingKey);}catch{}
    message('Подтвердите вход в Telegram и вернитесь на сайт. ');
    const fallback=document.createElement('a');fallback.href=result.url;fallback.rel='noreferrer';fallback.textContent='Открыть Telegram';status.append(fallback);
    location.assign(result.url);
@@ -85,9 +114,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   try{
    // A check already in flight must settle before clearing the browser session.
    if(request)await request;
+   consentRun++;
    const result=await post('/api/auth/redeem',{mode:'logout'});
    if(result.status!=='guest')throw Error('Invalid response');
    clearPending();returnFromBot=false;openAfterReturn=false;
+   if(optional)optional.checked=false;if(setting)setting.checked=false;
+   try{sessionStorage.removeItem(pendingReadingKey);}catch{}
    guest.querySelectorAll('.legal-registration input').forEach(input=>{input.checked=false});
    render('guest');loginButton.focus();
   }catch{message('Не удалось выйти из аккаунта. Попробуйте ещё раз.');}
