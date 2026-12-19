@@ -94,6 +94,13 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
  if(!enabled)return async()=>false;
  if(typeof authenticate!=='function'||!cardCatalog||!key||!dbPath||!Number.isInteger(daily)||daily<1||daily>1000||!Number.isInteger(perAccount)||perAccount<1||perAccount>daily)throw Error('Reading route configuration missing');
  const db=new DatabaseSync(dbPath);const reserve=budget(db,daily,perAccount);
+ db.exec('CREATE TABLE IF NOT EXISTS reading_consent(owner TEXT PRIMARY KEY, version INTEGER NOT NULL, accepted INTEGER NOT NULL);');
+ const version=1, consentTTL=30*24*60*60*1000;
+ const readConsent=db.prepare('SELECT accepted FROM reading_consent WHERE owner=? AND version=? AND accepted>=?');
+ const writeConsent=db.prepare('INSERT INTO reading_consent VALUES(?,?,?) ON CONFLICT(owner) DO UPDATE SET version=excluded.version,accepted=excluded.accepted');
+ const deleteConsent=db.prepare('DELETE FROM reading_consent WHERE owner=?');
+ const pruneConsent=db.prepare('DELETE FROM reading_consent WHERE accepted<?');
+ const hasConsent=owner=>!!readConsent.get(owner,version,Date.now()-consentTTL);
  let active=0;
  const handle=async(req,res)=>{
   if(new URL(req.url,origin).pathname!=='/api/reading')return false;
@@ -103,13 +110,21 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
   if(o!==origin&&!((o==null||o==='null')&&req.headers['sec-fetch-site']==='same-origin'))return reply(403,{error:'origin'});
   let owner;try{owner=await authenticate(asCookie(req.headers));}catch{return reply(503,{error:'auth-unavailable'});}
   if(!owner||owner==='*')return reply(401,{error:'sign-in-required'});
-  if(req.method==='GET')return reply(200,{enabled:true});
+  if(req.method==='GET')return reply(200,{enabled:true,consent:hasConsent(owner)});
   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||'')))return reply(415,{error:'json'});
   let input;
   try{
    let total=0;const chunks=[];for await(const chunk of req){total+=chunk.length;if(total>maxRequest)return reply(413,{error:'size'});chunks.push(chunk);}
    const raw=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-   if(raw.aiConsent!==true)return reply(400,{error:'confirmation-required'});
+   if(raw?.action==='consent'){
+    if(typeof raw.allowed!=='boolean'||raw.version!==version)return reply(400,{error:'consent-input'});
+    try{
+     const now=Date.now();pruneConsent.run(now-consentTTL);
+     if(raw.allowed)writeConsent.run(owner,version,now);else deleteConsent.run(owner);
+     return reply(200,{consent:raw.allowed});
+    }catch{return reply(503,{error:'consent-unavailable'});}
+   }
+   if(!hasConsent(owner))return reply(403,{error:'confirmation-required'});
    input=validate(raw,cardCatalog);if(!input)return reply(400,{error:'input'});if(raw.cardNotes===true)input.wantCardNotes=true;
    if(/суицид|самоубийств|убить себя|дозировк|отменить лекарств|подтвердить беременност|диагноз/i.test(input.question))return reply(422,{error:'outside-reading-scope'});
   }catch{return reply(400,{error:'input'});}
