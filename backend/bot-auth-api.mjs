@@ -25,7 +25,7 @@ export function botAuthApi({login,telegram,authenticate=()=>null,profileName=()=
    let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>65536)return reply(413,{error:'Request too large'});chunks.push(chunk)}
    const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));
    if(hook){const result=await telegram(body,req.headers['x-telegram-bot-api-secret-token']);return reply(result.status,{ok:result.status===200})}
-   if(path.endsWith('/logout')){
+   if(path.endsWith('/logout')||(path.endsWith('/redeem')&&body.mode==='logout')){
     logout(readCookie(req.headers.cookie,sessionCookie));
     return reply(200,{status:'guest'},[sessionCookie+'='+attributes+'0',clearChallenge]);
    }

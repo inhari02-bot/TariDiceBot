@@ -71,9 +71,9 @@ test('browser return uses private cookies, survives reload and never signs in a 
   assert.match(cleared,/^__Host-tr_pending=;.*Max-Age=0$/);
   const sessionHeader={Cookie:session.split(';')[0]};
   assert.deepEqual(await (await post(redeem,mode,sessionHeader)).json(),{status:'authenticated',displayName:'Анна'});
-  const logout='/api/auth/logout';
-  assert.equal((await post(logout,{}, {...sessionHeader,Origin:'https://example.test'})).status,403);
-  const left=await post(logout,{},sessionHeader);
+  const logout=redeem;
+  assert.equal((await post(logout,{mode:'logout'}, {...sessionHeader,Origin:'https://example.test'})).status,403);
+  const left=await post(logout,{mode:'logout'},sessionHeader);
   assert.deepEqual(await left.json(),{status:'guest'});
   assert.equal(left.headers.getSetCookie().length,2);
   assert.ok(left.headers.getSetCookie().every(cookie=>cookie.endsWith('Max-Age=0')));
