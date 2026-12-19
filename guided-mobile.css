@@ -3,9 +3,9 @@
 dialog.guided-reading:has(>.guide-canvas){position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100dvh;min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;padding:0;border:0;border-radius:0;background:#190817;outline:none;box-shadow:none;overscroll-behavior:contain;}
 dialog.guided-reading:has(>.guide-canvas):focus{outline:none}
 
-dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="1"],[data-screen="6"],[data-screen="7"],[data-screen="4"],[data-screen="8"],[data-screen="9"],[data-screen="3"]){
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"],[data-screen="1"],[data-screen="6"],[data-screen="7"],[data-screen="4"],[data-screen="8"],[data-screen="9"],[data-screen="3"]){
  --gw:100%;width:100%;height:auto;aspect-ratio:1/2;min-height:0;max-height:none;max-width:100%;padding:0;border:0;border-radius:0;box-sizing:border-box;overflow:visible;position:relative;margin:0;background-color:#190817;background-image:var(--art);background-size:100% auto;background-position:top center;background-repeat:no-repeat;container-type:inline-size}
-dialog.guided-reading .guide-canvas[data-screen="0"]{--art:url('assets/guided/1.webp')}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]){--art:url('assets/guided/1.webp')}
 dialog.guided-reading .guide-canvas[data-screen="1"]{--art:url('assets/guided/2.webp')}
 dialog.guided-reading .guide-canvas[data-screen="6"]{--art:url('assets/guided/3.webp')}
 dialog.guided-reading .guide-canvas[data-screen="7"]{--art:url('assets/guided/4.webp')}
@@ -14,12 +14,12 @@ dialog.guided-reading .guide-canvas[data-screen="8"]{--art:url('assets/guided/6.
 dialog.guided-reading .guide-canvas[data-screen="9"]{--art:url('assets/guided/7.webp')}
 dialog.guided-reading .guide-canvas[data-screen="3"]{--art:url('assets/guided/8.webp')}
 dialog.guided-reading .guide-canvas[style]{} 
-dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="1"],[data-screen="6"],[data-screen="7"],[data-screen="4"],[data-screen="8"],[data-screen="9"],[data-screen="3"]) > :is(h2,p:not([role]),.guide-progress-head,.guide-progress,.guide-emblem){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
-dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="1"],[data-screen="7"],[data-screen="4"],[data-screen="9"],[data-screen="3"])>.guided-back{position:absolute;top:2%;left:5%;z-index:5;margin:0;padding:5px;color:#ffe4a0;background:#210c20b0;border-radius:8px;font-size:12px}
-dialog.guided-reading .guide-canvas[data-screen="0"] .guided-grid{position:absolute;left:13.6%;top:35.8%;width:74%;height:34.8%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:3.5%}
-dialog.guided-reading .guide-canvas[data-screen="0"] .guided-choice,dialog.guided-reading .guide-canvas[data-screen="3"]>.spread-submit:not(:last-child){padding:0;min-height:0;margin:0;border:none;background:transparent;color:transparent;box-shadow:none;outline-offset:1px}
-dialog.guided-reading .guide-canvas[data-screen="0"] .guided-choice>*{opacity:0}
-dialog.guided-reading .guide-canvas[data-screen="0"] .guided-choice:focus-visible,dialog.guided-reading .guide-canvas[data-screen="3"]>.spread-submit:focus-visible{outline:2px solid #ffe4a0}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"],[data-screen="1"],[data-screen="6"],[data-screen="7"],[data-screen="4"],[data-screen="8"],[data-screen="9"],[data-screen="3"]) > :is(h2,p:not([role]),.guide-progress-head,.guide-progress,.guide-emblem){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"],[data-screen="1"],[data-screen="7"],[data-screen="4"],[data-screen="9"],[data-screen="3"])>.guided-back{position:absolute;top:2%;left:5%;z-index:5;margin:0;padding:5px;color:#ffe4a0;background:#210c20b0;border-radius:8px;font-size:12px}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-grid{position:absolute;left:13.6%;top:35.8%;width:74%;height:34.8%;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr);gap:3.5%}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-choice,dialog.guided-reading .guide-canvas[data-screen="3"]>.spread-submit:not(:last-child){padding:0;min-height:0;margin:0;border:none;background:transparent;color:transparent;box-shadow:none;outline-offset:1px}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-choice>*{opacity:0}
+dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-choice:focus-visible,dialog.guided-reading .guide-canvas[data-screen="3"]>.spread-submit:focus-visible{outline:2px solid #ffe4a0}
 dialog.guided-reading .guide-canvas[data-screen="1"]>textarea{position:absolute;left:9%;top:36.4%;width:82%;height:21%;resize:none;margin:0;padding:8px;background:transparent;border:0;color:#ffe9cf;font-size:clamp(14px,4cqw,20px)}
 dialog.guided-reading .guide-canvas:is([data-screen="1"],[data-screen="7"],[data-screen="9"])>.spread-submit{position:absolute;left:18%;width:64%;top:87%;margin:0;min-height:36px;font-size:clamp(13px,3.8cqw,17px)}
 dialog.guided-reading .guide-canvas[data-screen="7"] .guide-response{position:absolute;left:10%;width:80%;top:22%;height:34%;box-sizing:border-box;overflow:auto;background:transparent;border:0;margin:0;padding:8px;color:#ffe9cf}
@@ -73,8 +73,8 @@ dialog.guided-reading .guide-canvas[data-screen="9"] .guide-birth-copy h3,dialog
    margin:0;border:0;border-radius:0;outline:0;
  }
  dialog.guided-reading[open]>.guide-canvas[data-screen="4"]{padding:calc(var(--guide-height)*.73) 7% 12px;}
- dialog.guided-reading .guide-canvas[data-screen="0"] .guided-grid{left:13.6%;top:35.8%;width:74%;height:34.8%;gap:2.8% 3.5%;}
- dialog.guided-reading .guide-canvas[data-screen="0"] .guided-choice{width:100%;height:100%;min-width:0;min-height:0;}
+ dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-grid{left:13.6%;top:35.8%;width:74%;height:34.8%;gap:2.8% 3.5%;}
+ dialog.guided-reading .guide-canvas:is([data-screen="0"],[data-screen="10"]) .guided-choice{width:100%;height:100%;min-width:0;min-height:0;}
  dialog.guided-reading .guide-canvas>.guided-back{top:max(2%,env(safe-area-inset-top));}
 }
 
