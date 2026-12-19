@@ -90,10 +90,10 @@ function asCookie(headers){
  const hits=String(headers.cookie||'').split(';').map(v=>v.trim()).filter(v=>v.startsWith('__Host-tr_session='));
  return hits.length===1?hits[0].slice('__Host-tr_session='.length):'';
 }
-export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,daily=3,perAccount=2,fetchImpl=globalThis.fetch,enabled=false}){
+export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,daily=3,perAccount=2,quotaEnabled=false,fetchImpl=globalThis.fetch,enabled=false}){
  if(!enabled)return async()=>false;
  if(typeof authenticate!=='function'||!cardCatalog||!key||!dbPath||!Number.isInteger(daily)||daily<1||daily>1000||!Number.isInteger(perAccount)||perAccount<1||perAccount>daily)throw Error('Reading route configuration missing');
- const db=new DatabaseSync(dbPath);const reserve=budget(db,daily,perAccount);
+ const db=new DatabaseSync(dbPath);const reserve=quotaEnabled?budget(db,daily,perAccount):null;
  db.exec('CREATE TABLE IF NOT EXISTS reading_consent(owner TEXT PRIMARY KEY, version INTEGER NOT NULL, accepted INTEGER NOT NULL);');
  const version=1, consentTTL=30*24*60*60*1000;
  const readConsent=db.prepare('SELECT accepted FROM reading_consent WHERE owner=? AND version=? AND accepted>=?');
@@ -129,7 +129,7 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
    if(/суицид|самоубийств|убить себя|дозировк|отменить лекарств|подтвердить беременност|диагноз/i.test(input.question))return reply(422,{error:'outside-reading-scope'});
   }catch{return reply(400,{error:'input'});}
   if(active>=2)return reply(429,{error:'busy'});
-  try{if(!reserve(owner))return reply(429,{error:'limit'});}catch{return reply(503,{error:'limit-unavailable'});}
+  try{if(reserve&&!reserve(owner))return reply(429,{error:'limit'});}catch{return reply(503,{error:'limit-unavailable'});}
   active++;
   try{
    const format=input.wantCardNotes===true;
