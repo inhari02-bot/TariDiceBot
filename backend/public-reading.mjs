@@ -104,7 +104,7 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
   if(!['GET','POST'].includes(req.method))return reply(405,{error:'method'});
   const o=req.headers.origin;
   if(o!==origin&&!((o==null||o==='null')&&req.headers['sec-fetch-site']==='same-origin'))return reply(403,{error:'origin'});
-  const owner=authenticate(asCookie(req.headers));
+  let owner;try{owner=await authenticate(asCookie(req.headers));}catch{return reply(503,{error:'auth-unavailable'});}
   if(!owner||owner==='*')return reply(401,{error:'sign-in-required'});
   if(req.method==='GET')return reply(200,{enabled:true});
   if(!/^application\/json(?:\s*;|$)/i.test(String(req.headers['content-type']||'')))return reply(415,{error:'json'});
