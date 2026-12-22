@@ -515,17 +515,35 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     return links;
   }
   function maybeOfferDeepSeek(main,round,prior,cardNotes){
-    if(sensitive(round.plan.raw)||restoringSession)return;
+    if(sensitive(round.plan.raw))return;
+    // Restoring an existing spread must not silently downgrade it or resend private data.
+    const restored=restoringSession;
     queueMicrotask(()=>{
     const base=Array.from(main.querySelectorAll(':scope > p:not(.thread-eyebrow)'));
     const direct=main.parentElement;
     const auxiliary=()=>Array.from(direct?.querySelectorAll(':scope > .thread-step, :scope > .thread-links, :scope > .thread-card-details')||[]);
-    const controls=node('div','thread-ai-controls'),status=node('p','thread-footnote','Готовим трактовку…');
+    const controls=node('div','thread-ai-controls'),status=node('p','thread-footnote');
     status.setAttribute('role','status');controls.append(status);main.append(controls);
-    base.forEach(el=>{el.hidden=true;});auxiliary().forEach(el=>{el.hidden=true;});
-    const fallback=(message)=>{if(!main.isConnected)return;status.textContent=message;base.forEach(el=>{el.hidden=false;});auxiliary().forEach(el=>{el.hidden=false;});};
+    let inFlight=false,complete=false;
+    const visibleBase=show=>{base.forEach(el=>{el.hidden=!show;});auxiliary().forEach(el=>{el.hidden=!show;});};
+    const profile=()=>document.querySelector('#app .account-dialog');
+    const button=(label,cls,action)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',action);controls.append(b);return b;};
+    function fallback(message,reason){
+      if(!main.isConnected||complete)return;
+      status.textContent=message;controls.replaceChildren(status);visibleBase(true);
+      if(reason==='login'||reason==='consent'){
+        button(reason==='login'?'Войти в профиль':'Открыть настройки трактовки','thread-gold',()=>{
+          const dialog=profile();const launch=document.querySelector('#app .profile-trigger');
+          if(!dialog||!launch)return;
+          // This is the user's existing authorized sign-in / consent flow, not a bypass.
+          if(!dialog.open){dialog.addEventListener('close',()=>{if(main.isConnected&&!complete)run();},{once:true});launch.click();}
+        });
+      }
+      if(reason!=='scope')button('Получить расширенный разбор','thread-secondary',run);
+    }
     const fetchOption={credentials:'same-origin',cache:'no-store',redirect:'error'};
-    (async()=>{
+    async function request(){
+      controls.replaceChildren(status);status.textContent='Готовим трактовку…';visibleBase(false);
       try{
         let r;
         for(let attempt=0;attempt<2;attempt++){
@@ -534,41 +552,49 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
           if(!main.isConnected)return;
         }
         if(!main.isConnected)return;
-        if(r.status===401){fallback('Вход не подтверждён. Показан базовый разбор.');return;}
-        if(!r.ok||!r.headers.get('content-type')?.includes('application/json')){fallback('Не удалось проверить доступ к трактовке. Показан базовый разбор.');return;}
-        if(!(await r.json()).consent){fallback('Разбор с ИИ не включён в профиле. Показан базовый разбор.');return;}
-      }catch{fallback('Сайт не ответил при проверке доступа к трактовке. Показан базовый разбор.');return;}
-      const box=controls,feedback=status;
-      {
+        if(r.status===401){fallback('Войди, чтобы получить расширенный разбор. Карты уже сохранены в этой вкладке.','login');return;}
+        if(!r.ok||!r.headers.get('content-type')?.includes('application/json')){fallback('Не удалось проверить доступ к трактовке. Можно повторить запрос, не меняя карты.');return;}
+        if(!(await r.json()).consent){fallback('Включи разбор с ИИ в профиле. Карты не нужно вытягивать снова.','consent');return;}
+      }catch{fallback('Не удалось связаться с сервером. Можно повторить запрос, не меняя карты.');return;}
+      try{
         const cards=r=>r.cards.map((c,i)=>({id:c.id,reversed:!!c.reversed,position:r.plan.roles[i].label}));
-        const first=prior[0];
+        const safePrior=prior.filter(r=>!sensitive(r.plan.raw));
+        const first=safePrior[0];
         const body={question:round.plan.raw,period:round.plan.period,cards:cards(round),context:round.computed,cardNotes:true};
-        if(first){body.firstQuestion=first.plan.raw;body.priorCards=cards(first);}
-        try{
-          const res=await fetch('/api/reading',{...fetchOption,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(48000)});
-          if(!main.isConnected)return;
-          if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
-          const result=await res.json();
-          if(!res.ok){
-            const problem={busy:'Сервис занят другими раскладами. Показан базовый разбор.',limit:'Достигнут лимит разборов. Показан базовый разбор.',input:'Сайт не смог обработать запрос. Показан базовый разбор.','confirmation-required':'Разбор с ИИ не включён в профиле. Показан базовый разбор.','outside-reading-scope':'Этот вопрос не подходит для трактовки.','sign-in-required':'Вход не подтверждён. Показан базовый разбор.',provider:'Сервис трактовки не вернул ответ. Показан базовый разбор.'}[result?.error];
-            fallback(problem||'Трактовка сейчас недоступна. Показан базовый разбор.');return;
-          }
-          if(result.source!=='deepseek'||typeof result.reading!=='string'||!result.reading.trim())throw Error('Unavailable');
-          const section=node('div','thread-ai-result');
-          section.append(node('p','thread-eyebrow','Трактовка'))
-          appendParagraphs(section,result.reading.split(/\n\s*\n/u).filter(Boolean));
-          feedback.textContent='';box.replaceWith(section);
-          if(Array.isArray(result.cardNotes)&&result.cardNotes.length===cardNotes.length&&result.cardNotes.every(v=>typeof v==='string'&&v.trim())){
-            result.cardNotes.forEach((v,i)=>{cardNotes[i].textContent=v;cardNotes[i].hidden=false;});
-            const details=main.parentElement?.querySelector(':scope > .thread-card-details');if(details)details.hidden=false;
-          }else{
-            cardNotes.forEach(p=>{p.hidden=true;});
-          }
-          main.querySelectorAll(':scope > p').forEach(p=>{if(!p.classList.contains('thread-eyebrow'))p.hidden=true;});
-          for(const stale of main.parentElement?.querySelectorAll(':scope > .thread-step, :scope > .thread-links')||[])stale.hidden=true;
-        }catch{fallback('Трактовка сейчас недоступна. Показан базовый разбор.');}
-      }
-    })();
+        if(first){
+          body.firstQuestion=first.plan.raw;body.priorCards=cards(first);
+          body.priorRounds=safePrior.slice(-FOLLOWUP_LIMIT).map(r=>({question:r.plan.raw,cards:cards(r)}));
+        }
+        const res=await fetch('/api/reading',{...fetchOption,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(48000)});
+        if(!main.isConnected)return;
+        if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Unavailable');
+        const result=await res.json();
+        if(!res.ok){
+          if(res.status===401||result?.error==='sign-in-required'){fallback('Войди, чтобы получить расширенный разбор. Карты уже сохранены в этой вкладке.','login');return;}
+          if(result?.error==='confirmation-required'){fallback('Включи разбор с ИИ в профиле. Карты не нужно вытягивать снова.','consent');return;}
+          if(result?.error==='outside-reading-scope'){fallback('Этот вопрос не подходит для трактовки.','scope');return;}
+          const problem={busy:'Сервис занят другими раскладами. Попробуй ещё раз чуть позже.',limit:'Достигнут лимит разборов.',input:'Сайт не смог обработать запрос.','provider':'Сервис трактовки не вернул ответ. Можно повторить запрос.'}[result?.error];
+          fallback(problem||'Трактовка сейчас недоступна. Можно повторить запрос.');return;
+        }
+        if(result.source!=='deepseek'||typeof result.reading!=='string'||!result.reading.trim())throw Error('Unavailable');
+        const section=node('div','thread-ai-result');
+        section.append(node('p','thread-eyebrow','Трактовка'));
+        appendParagraphs(section,result.reading.split(/\n\s*\n/u).filter(Boolean));
+        complete=true;controls.replaceWith(section);
+        if(Array.isArray(result.cardNotes)&&result.cardNotes.length===cardNotes.length&&result.cardNotes.every(v=>typeof v==='string'&&v.trim())){
+          result.cardNotes.forEach((v,i)=>{cardNotes[i].textContent=v;cardNotes[i].hidden=false;});
+          const details=main.parentElement?.querySelector(':scope > .thread-card-details');if(details)details.hidden=false;
+        }else cardNotes.forEach(p=>{p.hidden=true;});
+        main.querySelectorAll(':scope > p').forEach(p=>{if(!p.classList.contains('thread-eyebrow'))p.hidden=true;});
+        for(const stale of main.parentElement?.querySelectorAll(':scope > .thread-step, :scope > .thread-links')||[])stale.hidden=true;
+      }catch{fallback('Трактовка сейчас недоступна. Можно повторить запрос.');}
+    }
+    // Always release the guard even on an early access failure.
+    async function run(){
+      if(inFlight||complete||!main.isConnected)return;
+      inFlight=true;try{await request();}finally{inFlight=false;}
+    }
+    if(restored)fallback('Карты сохранены. Можно получить расширенный разбор без нового расклада.');else run();
     });
   }
 
@@ -592,6 +618,10 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         cardNotes.push(words.lastElementChild);
         itemRow.append(art,words);detailBlock.append(itemRow);
       }wrap.append(detailBlock);
+      if(prior.length){
+        const links=block('Как связаны карты','thread-links');
+        appendParagraphs(links,connections(round,prior));wrap.append(links);
+      }
       if(!result.tailored||result.nextStep){const step=block('Твой следующий шаг','thread-step');appendParagraphs(step,result.tailored?[result.nextStep]:[sentence(last.tip)]);wrap.append(step);}
     }return wrap;
   }

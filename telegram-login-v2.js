@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function check(){
   if(request||busy||document.hidden)return;
   clearTimeout(retry);
-  const version=generation;
+  const version=generation,previous=dialog.dataset.accountState;
   request=post('/api/auth/redeem',{mode:'browser'}).then(({status:state,displayName})=>{
    if(generation!==version)return;
    if(!['guest','authenticated','pending','expired'].includes(state))throw Error('Invalid response');
@@ -78,15 +78,16 @@ document.addEventListener('DOMContentLoaded',()=>{
    }else{if(state==='authenticated')loadReadingConsent();else{consentRun++;try{sessionStorage.removeItem(pendingReadingKey);}catch{}}clearPending();returnFromBot=false;}
   }).catch(()=>{
    if(generation!==version)return;
-   render('guest');message('Не удалось проверить вход. Откройте профиль ещё раз.');
+   if(previous==='authenticated')message('Не удалось обновить вход. Повторим при возвращении на сайт.');
+   else{render('guest');message('Не удалось проверить вход. Откройте профиль ещё раз.');}
   }).finally(()=>{request=null});
  }
  render('checking');
  trigger.addEventListener('click',check);
- const resume=()=>{if(dialog.open||openAfterReturn||activeUntil>Date.now())check()};
+ const resume=()=>{if(!document.hidden)check()};
  window.addEventListener('pageshow',resume);
  document.addEventListener('visibilitychange',resume);
- if(openAfterReturn)check();
+ check();
  loginButton.addEventListener('click',async()=>{
   if(busy)return;
   const missing=[...guest.querySelectorAll('.legal-registration input')].find(input=>!input.checked);
