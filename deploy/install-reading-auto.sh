@@ -8,9 +8,8 @@ docker inspect tvoy-reading-public >/dev/null
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 cat > "$dir/key" <<'RELEASE_PUBLIC'
-z1phPW91Z4QLIgRhW4QcUi5cRZS1eLOO3lxCg23nrF5+gZADPzMilQqqovKYc1I1fuD/kTt5kBvLAj3nwAGgBw==
 -----BEGIN PUBLIC KEY-----
-MCowBQYDK2VwAyEAS4DmaSZz3wrAiRWQMtz/6NbmDDbJUzjY5aDmm81mKJg=
+MCowBQYDK2VwAyEAtetPywbDZOYbJBnTcdFTgdVNCV6BLj53/p3ae/F6mnM=
 -----END PUBLIC KEY-----
 RELEASE_PUBLIC
 cat > "$dir/job" <<'RELEASE_JOB'
