@@ -4,6 +4,9 @@ import {chmodSync} from 'node:fs';
 
 const services = new Set(['tarot','compatibility','natal','forecast2027']);
 const digest = token => createHash('sha256').update(token).digest('hex');
+const SESSION_SECONDS=30*24*60*60;
+const sessionCookie=token=>'__Host-tr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+SESSION_SECONDS;
+const validToken=token=>typeof token==='string'&&/^[-_a-zA-Z0-9]{43}$/.test(token);
 const text = (value, max) => {
   if(typeof value !== 'string' || value.length > max) throw new TypeError('Invalid field');
   return value;
@@ -44,12 +47,19 @@ export function createHistory({path, key}) {
       if(displayName)db.prepare('INSERT INTO profile_names VALUES(?,?) ON CONFLICT(profile_id) DO UPDATE SET payload=excluded.payload').run(id,seal(id,'display-name',{displayName}));
       const token=randomBytes(32).toString('base64url');
       db.prepare('DELETE FROM sessions WHERE expires<=?').run(Date.now());
-      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),id,Date.now()+86400000);
-      return {token, displayName:this.displayName(id), cookie:'__Host-tr_session='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=86400'};
+      db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(digest(token),id,Date.now()+SESSION_SECONDS*1000);
+      return {token, displayName:this.displayName(id), cookie:sessionCookie(token)};
     },
     authenticate(token) {
-      if(typeof token!=='string'||!/^[-_a-zA-Z0-9]{43}$/.test(token))return null;
+      if(!validToken(token))return null;
       return db.prepare('SELECT profile_id FROM sessions WHERE hash=? AND expires>?').get(digest(token),Date.now())?.profile_id??null;
+    },
+    // Refresh only an unexpired, non-revoked session presented by its own HTTPS browser.
+    renewSession(token){
+      if(!validToken(token))return null;
+      const now=Date.now();
+      const result=db.prepare('UPDATE sessions SET expires=? WHERE hash=? AND expires>?').run(now+SESSION_SECONDS*1000,digest(token),now);
+      return Number(result.changes)===1?sessionCookie(token):null;
     },
     displayName(owner){const row=db.prepare('SELECT payload FROM profile_names WHERE profile_id=?').get(owner);return row?open(owner,'display-name',row.payload).displayName:''},
     logout(token){if(typeof token==='string')db.prepare('DELETE FROM sessions WHERE hash=?').run(digest(token))},

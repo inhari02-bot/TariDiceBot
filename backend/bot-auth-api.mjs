@@ -2,13 +2,14 @@ const challengeCookie='__Host-tr_pending';
 const sessionCookie='__Host-tr_session';
 const attributes='; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
 const clearChallenge=challengeCookie+'='+attributes+'0';
+const clearSession=sessionCookie+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0';
 function readCookie(header,name){
  if(typeof header!=='string')return '';
  const matches=header.split(';').map(part=>part.trim()).filter(part=>part.startsWith(name+'='));
  return matches.length===1?matches[0].slice(name.length+1):'';
 }
 // Mount behind the existing HTTPS origin, before static-file routing.
-export function botAuthApi({login,telegram,authenticate=()=>null,profileName=()=>'',logout=()=>{},origin='https://tvoyrasklad.ru'}){
+export function botAuthApi({login,telegram,authenticate=()=>null,profileName=()=>'',logout=()=>{},renewSession=()=>null,origin='https://tvoyrasklad.ru'}){
  return async function(req,res){
   const path=new URL(req.url,origin).pathname;
   if(!['/api/auth/start','/api/auth/redeem','/api/auth/logout','/api/auth/telegram/webhook'].includes(path))return false;
@@ -27,7 +28,7 @@ export function botAuthApi({login,telegram,authenticate=()=>null,profileName=()=
    if(hook){const result=await telegram(body,req.headers['x-telegram-bot-api-secret-token']);return reply(result.status,{ok:result.status===200})}
    if(path.endsWith('/logout')||(path.endsWith('/redeem')&&body.mode==='logout')){
     logout(readCookie(req.headers.cookie,sessionCookie));
-    return reply(200,{status:'guest'},[sessionCookie+'='+attributes+'0',clearChallenge]);
+    return reply(200,{status:'guest'},[clearSession,clearChallenge]);
    }
    if(path.endsWith('/start')){
     if(body.provider!=='telegram')return reply(400,{error:'Provider unavailable'});
@@ -41,8 +42,12 @@ export function botAuthApi({login,telegram,authenticate=()=>null,profileName=()=
    }
    if(body.mode==='browser'){
     const pending=readCookie(req.headers.cookie,challengeCookie);
-    const owner=authenticate(readCookie(req.headers.cookie,sessionCookie));
-    if(owner){const displayName=profileName(owner);return reply(200,{status:'authenticated',...(displayName?{displayName}:{})},pending?clearChallenge:undefined)}
+    const token=readCookie(req.headers.cookie,sessionCookie),owner=authenticate(token);
+    if(owner){
+     const displayName=profileName(owner),renewed=renewSession(token);
+     const cookies=[renewed,pending?clearChallenge:null].filter(Boolean);
+     return reply(200,{status:'authenticated',...(displayName?{displayName}:{})},cookies.length?cookies:undefined);
+    }
     if(!pending)return reply(200,{status:'guest'});
     if(!/^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(pending))return reply(200,{status:'expired'},clearChallenge);
     const [id,secret]=pending.split('.');

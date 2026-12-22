@@ -23,7 +23,7 @@ test('entrypoint mounts Telegram auth and issues a real local session',async()=>
   const q={callback_query:{id:'localtest',from:{id:123},message:{chat:{id:123,type:'private'}},data:'auth_'+c.id}};
   assert.equal((await post(hook,q,trusted)).status,200);
   const verified=await post('/api/auth/redeem',c);assert.equal((await verified.json()).status,'authenticated');
-  const cookie=verified.headers.get('set-cookie');assert.match(cookie,/Secure; HttpOnly; SameSite=Strict/);
+  const cookie=verified.headers.get('set-cookie');assert.match(cookie,/Secure; HttpOnly; SameSite=Lax; Max-Age=2592000/);
   assert.ok(store.authenticate(cookie.match(/__Host-tr_session=([^;]+)/)[1]));
   assert.equal((await post('/api/auth/redeem',c)).status,400);
   assert.equal((await fetch(base+'/api/history')).status,404);
@@ -67,17 +67,20 @@ test('browser return uses private cookies, survives reload and never signs in a 
   const done=await post(redeem,mode,current);
   assert.deepEqual(await done.json(),{status:'authenticated',displayName:'Анна'});
   const [session,cleared]=done.headers.getSetCookie();
-  assert.match(session,/^__Host-tr_session=.*; Path=\/; Secure; HttpOnly; SameSite=Strict/);
+  assert.match(session,/^__Host-tr_session=.*; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000$/);
   assert.match(cleared,/^__Host-tr_pending=;.*Max-Age=0$/);
   const sessionHeader={Cookie:session.split(';')[0]};
-  assert.deepEqual(await (await post(redeem,mode,sessionHeader)).json(),{status:'authenticated',displayName:'Анна'});
+  const renew=await post(redeem,mode,sessionHeader);
+  assert.deepEqual(await renew.json(),{status:'authenticated',displayName:'Анна'});
+  assert.equal(renew.headers.getSetCookie()[0],session);
+  const realNow=Date.now;try{const initial=realNow();Date.now=()=>initial+2*86400000;assert.ok(store.authenticate(sessionHeader.Cookie.split('=')[1]));Date.now=()=>initial+29*86400000;const extended=await post(redeem,mode,sessionHeader);assert.equal((await extended.json()).status,'authenticated');Date.now=()=>initial+31*86400000;assert.ok(store.authenticate(sessionHeader.Cookie.split('=')[1]));}finally{Date.now=realNow;}
   const logout=redeem;
   assert.equal((await post(logout,{mode:'logout'}, {...sessionHeader,Origin:'https://example.test'})).status,403);
   const left=await post(logout,{mode:'logout'},sessionHeader);
   assert.deepEqual(await left.json(),{status:'guest'});
   assert.equal(left.headers.getSetCookie().length,2);
   assert.ok(left.headers.getSetCookie().every(cookie=>cookie.endsWith('Max-Age=0')));
-  assert.deepEqual(await (await post(redeem,mode,sessionHeader)).json(),{status:'guest'});
+  const afterLogout=await post(redeem,mode,sessionHeader);assert.deepEqual(await afterLogout.json(),{status:'guest'});assert.equal(afterLogout.headers.getSetCookie().length,0);
   assert.equal((await (await post(redeem,mode,current)).json()).status,'expired');
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));store.close()}
 });
