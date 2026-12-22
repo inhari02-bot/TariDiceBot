@@ -22,5 +22,84 @@ function transits(natal,at=new Date()){
  const planets=bodies.map(([id,name,symbol])=>{const lon=position(A,id,at),later=position(A,id,new Date(+at+3600000)),sign=Math.floor(lon/30),house=first===null?null:(sign-first+12)%12+1;for(const p of points){if(!Number.isFinite(p.lon))continue;const d=dist(lon,p.lon),d2=dist(later,p.lon);for(const [angle,limit] of [[0,3],[60,2],[90,3],[120,3],[180,3]]){const orb=Math.abs(d-angle);if(orb<=limit)aspects.push({id,target:p.id,angle,orb,applying:Math.abs(d2-angle)<orb,house})}}return {id,name,symbol,lon,sign,house,retrograde:((later-lon+540)%360)-180<0}});
  return {at,planets,aspects:aspects.sort((a,b)=>a.orb-b.orb)};
 }
-root.NatalEngine={calculate,findCity,cities,signs,format,utc,transits};
+/* The reading receives selected derived facts only, never raw birth coordinates/timestamps. */
+const readingThemes={
+ relationship:{targets:['Venus','Moon','Mars','Saturn','Jupiter','DSC'],houses:[7,5,8],moving:['Venus','Mars','Jupiter','Saturn','Mercury','Sun']},
+ work:{targets:['Saturn','Jupiter','Mercury','Mars','MC'],houses:[10,6,2,11],moving:['Mercury','Mars','Jupiter','Saturn','Sun']},
+ money:{targets:['Venus','Jupiter','Saturn','Mercury','Pluto'],houses:[2,8,10],moving:['Venus','Mercury','Jupiter','Saturn','Mars']},
+ self:{targets:['Sun','Moon','Mercury','Saturn','ASC'],houses:[1,4,12],moving:['Sun','Mercury','Jupiter','Saturn','Mars']}
+};
+const wholeSignRulers=['Mars','Venus','Mercury','Moon','Sun','Mercury','Venus','Mars','Jupiter','Saturn','Saturn','Jupiter'];
+const DAY_MS=86400000;
+function readingFactors(natal,at,referenceDate,horizonEnd,theme){
+ const A=root.Astronomy;
+ if(!A||!Array.isArray(natal?.planets)||!Number.isFinite(+at))return null;
+ const precise=natal.unknown===false&&Number.isFinite(natal.asc);
+ const selected=readingThemes[theme]||readingThemes.self;
+ const first=precise?Math.floor(natal.asc/30):null;
+ const houses=precise?selected.houses.map(house=>{
+   const sign=(first+house-1)%12;
+   return {house,sign,ruler:wholeSignRulers[sign]};
+ }):[];
+ const targets=[...new Set([...selected.targets,...houses.slice(0,theme==='relationship'?2:1).map(h=>h.ruler)])];
+ const valid=id=>natal.planets.find(p=>p.id===id&&!p.uncertain);
+ const relevantNatal=targets.map(valid).filter(Boolean).slice(0,7);
+ const points=precise?targets.map(id=>id==='DSC'&&theme==='relationship'?{id,lon:wrap(natal.asc+180)}:
+    id==='ASC'?{id,lon:natal.asc}:id==='MC'?{id,lon:natal.mc}:valid(id)).filter(p=>p&&Number.isFinite(p.lon)):[];
+ const natalAspects=precise?(natal.aspects||[]).filter(a=>targets.includes(a.p.id)&&targets.includes(a.q.id))
+   .sort((a,b)=>a.orb-b.orb).slice(0,4).map(a=>({id:a.p.id,target:a.q.id,angle:a.angle,orb:Math.round(a.orb*10)/10})):[];
+ const current=selected.moving.map(id=>{
+   const lon=position(A,id,at),sign=Math.floor(lon/30);
+   return {id,lon,sign,...(precise?{house:(sign-first+12)%12+1}:{})};
+ });
+ const angles=[0,60,90,120,180];
+ const pair=(lon,point,max)=>{const abs=Math.abs(((lon-point+540)%360)-180);const angle=angles.find(a=>Math.abs(abs-a)<=max);return angle===undefined?null:{angle,orb:Math.abs(abs-angle)};};
+ const trim=p=>({id:p.id,sign:p.sign,...(precise&&p.house?{house:p.house}:{})});
+ const rank=a=>(a.target==='DSC'?4:0)+(selected.targets.includes(a.target)?3:0)+(selected.houses.includes(a.house)?1:0)+(a.applying?.5:0)-a.orb;
+ const now=precise?current.flatMap(p=>{
+   const later=position(A,p.id,new Date(+at+3600000));
+   return points.flatMap(q=>{
+     const hit=pair(p.lon,q.lon,3);if(!hit)return [];
+     const change=pair(later,q.lon,4);
+     return [{id:p.id,target:q.id,angle:hit.angle,orb:Math.round(hit.orb*100)/100,applying:change?.angle===hit.angle&&change.orb<hit.orb,house:p.house}];
+   });
+ }).sort((a,b)=>rank(b)-rank(a)).slice(0,5):[];
+ const out={method:'natal-transits-topic-v2',hasBirthTime:precise,natal:relevantNatal.map(trim),
+   houses,natalAspects,current:current.map(trim),transits:now,windows:[]};
+ const start=Date.parse(referenceDate+'T00:00:00Z'),end=Date.parse(horizonEnd+'T00:00:00Z');
+ if(!precise||!Number.isFinite(start)||!Number.isFinite(end)||end<=start)return out;
+ const days=Math.min(366,Math.round((end-start)/DAY_MS));
+ const date=d=>new Date(start+d*DAY_MS).toISOString().slice(0,10);
+ const runs=new Map(),moving=selected.moving.filter(id=>!['Sun','Mercury'].includes(id));
+ for(let d=0;d<=days;d++){
+   const tick=new Date(+at+d*DAY_MS);
+   for(const id of moving){
+     const lon=position(A,id,tick),house=(Math.floor(lon/30)-first+12)%12+1;
+     for(const q of points){
+       const hit=pair(lon,q.lon,2);
+       if(!hit)continue;
+       const k=id+'-'+q.id+'-'+hit.angle;
+       if(!runs.has(k))runs.set(k,[]);
+       const list=runs.get(k),last=list.at(-1);
+       if(last?.to===d-1){
+         last.to=d;
+         if(hit.orb<last.orb){last.orb=hit.orb;last.best=d;last.house=house;}
+       }else list.push({id,target:q.id,angle:hit.angle,orb:hit.orb,from:d,to:d,best:d,house});
+     }
+   }
+ }
+ const candidates=[...runs.values()].flat().filter(a=>a.orb<=1)
+   .sort((a,b)=>rank(b)-rank(a)||a.best-b.best);
+ const picks=[];
+ for(const a of candidates){
+   if(picks.some(p=>Math.abs(p.best-a.best)<= (days>28?10:2)))continue;
+   picks.push(a);if(picks.length===4)break;
+ }
+ out.windows=picks.sort((a,b)=>a.best-b.best).map(a=>({id:a.id,target:a.target,angle:a.angle,orb:Math.round(a.orb*100)/100,
+   house:a.house,from:date(a.from),through:date(a.to),near:date(a.best)}));
+ out.scanThrough=date(days);
+ return out;
+}
+
+root.NatalEngine={calculate,findCity,cities,signs,format,utc,transits,readingFactors};
 })(typeof window==='undefined'?globalThis:window);

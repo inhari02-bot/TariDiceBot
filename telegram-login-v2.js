@@ -8,9 +8,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  let returnFromBot=pageUrl.searchParams.get('telegram_return')==='1';
  if(returnFromBot){pageUrl.searchParams.delete('telegram_return');history.replaceState(history.state,'',pageUrl);}
  const key='tr.telegram-return-until',pendingReadingKey='tr.pending-reading-consent-v1';
- const optional=guest.querySelector('[name=readingConsentAtLogin]'),setting=member.querySelector('[name=readingConsentInProfile]'),settingStatus=member.querySelector('[data-reading-consent-status]');
+ const requiredReading=guest.querySelector('[name=readingConsentAtLogin]'),setting=member.querySelector('[name=readingConsentInProfile]'),settingStatus=member.querySelector('[data-reading-consent-status]');
  let consentRun=0,lastConsent=false;
  let request=null,retry,activeUntil=0,generation=0,busy=false,openAfterReturn=returnFromBot;
+ const requiredChecks=()=>[...guest.querySelectorAll('input[required]')];
+ const updateLoginButton=()=>{loginButton.disabled=busy||!requiredChecks().length||requiredChecks().some(input=>!input.checked);};
+ guest.addEventListener('change',updateLoginButton);
+
  try{activeUntil=Number(sessionStorage.getItem(key))||0;openAfterReturn ||= activeUntil>Date.now()}catch{}
  function clearPending(){clearTimeout(retry);activeUntil=0;try{sessionStorage.removeItem(key)}catch{}}
  function message(value){status.textContent=value;status.hidden=!value;}
@@ -32,9 +36,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     return res.json();
    })();
    if(run!==consentRun)return;
-   lastConsent=r.consent===true;setting.checked=lastConsent;setting.disabled=false;
+   lastConsent=r.consent===true;setting.checked=lastConsent;setting.disabled=false;if(!lastConsent)setting.closest('details').open=true;
   }catch{if(run===consentRun){setting.checked=false;settingStatus.textContent='Не удалось проверить настройку. Откройте профиль ещё раз.';}}
  }
+ window.addEventListener('reading-consent-updated',()=>{if(dialog.dataset.accountState==='authenticated')loadReadingConsent();});
  setting?.addEventListener('change',async()=>{
   if(dialog.dataset.accountState!=='authenticated'||setting.disabled)return;
   const run=++consentRun,allowed=setting.checked;setting.disabled=true;
@@ -54,6 +59,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const name=typeof displayName==='string'?Array.from(displayName.trim()).slice(0,64).join(''):'';
   title.textContent=signed?(name?'Добро пожаловать, '+name+'!':'Добро пожаловать!'):'Вход в профиль';
   subtitle.textContent=signed?'Личный профиль':'Ваша карта и история раскладов';
+  updateLoginButton();
   if(signed)message('');
   else if(state==='checking')message('Проверяем вход…');
   else if(state==='pending')message('Подтвердите вход в боте и вернитесь сюда.');
@@ -82,7 +88,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    else{render('guest');message('Не удалось проверить вход. Откройте профиль ещё раз.');}
   }).finally(()=>{request=null});
  }
- render('checking');
+ render('checking');updateLoginButton();
  trigger.addEventListener('click',check);
  const resume=()=>{if(!document.hidden)check()};
  window.addEventListener('pageshow',resume);
@@ -90,9 +96,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  check();
  loginButton.addEventListener('click',async()=>{
   if(busy)return;
-  const missing=[...guest.querySelectorAll('.legal-registration input')].find(input=>!input.checked);
+  const missing=requiredChecks().find(input=>!input.checked);
   if(missing){missing.reportValidity();missing.focus();return;}
-  busy=true;generation++;loginButton.disabled=true;message('Создаём запрос на вход…');
+  busy=true;generation++;updateLoginButton();message('Создаём запрос на вход…');
   let closed=false;
   const close=()=>{closed=true};
   dialog.addEventListener('close',close,{once:true});
@@ -102,12 +108,12 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!/^https:\/\/t\.me\/TarotDiceBot\?start=auth_[A-Za-z0-9_-]{43}$/.test(result.url)||result.browserSecret)throw Error('Invalid response');
    activeUntil=Date.now()+Math.min(300000,Number(result.expiresIn)*1000||300000);
    openAfterReturn=true;
-   try{sessionStorage.setItem(key,String(activeUntil));if(optional?.checked)sessionStorage.setItem(pendingReadingKey,'yes');else sessionStorage.removeItem(pendingReadingKey);}catch{}
+   try{sessionStorage.setItem(key,String(activeUntil));if(requiredReading?.checked)sessionStorage.setItem(pendingReadingKey,'yes');else sessionStorage.removeItem(pendingReadingKey);}catch{}
    message('Подтвердите вход в Telegram и вернитесь на сайт. ');
    const fallback=document.createElement('a');fallback.href=result.url;fallback.rel='noreferrer';fallback.textContent='Открыть Telegram';status.append(fallback);
    location.assign(result.url);
   }catch{if(!closed)message('Вход через Telegram пока недоступен. Попробуйте позже.');}
-  finally{dialog.removeEventListener('close',close);loginButton.disabled=false;busy=false;}
+  finally{dialog.removeEventListener('close',close);busy=false;updateLoginButton();}
  });
  logoutButton.addEventListener('click',async()=>{
   if(busy)return;
@@ -119,11 +125,11 @@ document.addEventListener('DOMContentLoaded',()=>{
    const result=await post('/api/auth/redeem',{mode:'logout'});
    if(result.status!=='guest')throw Error('Invalid response');
    clearPending();returnFromBot=false;openAfterReturn=false;
-   if(optional)optional.checked=false;if(setting)setting.checked=false;
+   if(requiredReading)requiredReading.checked=false;if(setting)setting.checked=false;
    try{sessionStorage.removeItem(pendingReadingKey);}catch{}
-   guest.querySelectorAll('.legal-registration input').forEach(input=>{input.checked=false});
+   requiredChecks().forEach(input=>{input.checked=false});updateLoginButton();
    render('guest');loginButton.focus();
   }catch{message('Не удалось выйти из аккаунта. Попробуйте ещё раз.');}
-  finally{logoutButton.disabled=false;busy=false;}
+  finally{logoutButton.disabled=false;busy=false;updateLoginButton();}
  });
 });

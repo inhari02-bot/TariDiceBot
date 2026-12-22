@@ -24,7 +24,7 @@ const catalog=[
 ['meeting','Предстоящая встреча','relationship',/встреч|свидан|увидим|увиж|встретим/,['Атмосфера начала','Что может сблизить','Что может осложнить встречу','Как лучше вести себя','Возможное завершение']],
 ['silence','Между строк','relationship',/молчит|не пиш|игнор|пропал|не отвеч|перестал.*общ/,['Что известно сейчас','Возможная причина дистанции','Что вы можете упускать','Что стоит прояснить','Ваши границы','Возможное развитие','Следующий шаг']],
 ['reunion','Мост из прошлого','relationship',/бывш|верн[её]тся|возвращ|примир|сошлись/,['Что осталось от прошлой связи','Что изменилось','Что мешает сближению','Что может помочь','Возможность нового контакта','Риск повторения','Ваш следующий шаг']],
-['newlove','Новая глава','relationship',/нов[ыо].{0,10}отношен|познаком|встретить.*любов|будущ.*партн/,['Готовность к близости','Что привлекает вас','Где открыться новому','Что мешает знакомству','На что смотреть в поведении','Возможное развитие','Совет']],
+['newlove','Новая глава','relationship',/нов[ыо].{0,10}отношен|познаком|встреч[уеи].{0,35}(?:парн|мужчин|девушк|партн)|встретить.*любов|будущ.*партн/,['Готовность к близости','Что привлекает вас','Где открыться новому','Что мешает знакомству','На что смотреть в поведении','Возможное развитие','Совет']],
 ['breakup','После точки','relationship',/расстав|развод|разрыв|отпустить|разошл/,['Что происходит сейчас','Что держит связь','Что истощает','Что стоит принять','Внутренняя опора','Новый этап','Первый шаг']],
 ['feelings','Между нами','relationship',/чувств|думает|относится|намерен|любит|скуча|отношен|партнер|парень|девуш|мужчина|супруг/,['Ваша позиция','Возможная позиция партнёра','Ваши ожидания','Что стоит прояснить','Что связывает вас','Возможное развитие','Ваш следующий шаг']],
 ['business','Пульс бизнеса','work',/бизнес|свое дело|предприним|стартап|проект|клиент/,['Состояние дела','Потенциал идеи','Что помогает','Что тормозит','Ресурсы','Что не учтено','Возможности роста','Риск и проверка','Следующий шаг']],
@@ -374,7 +374,76 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
   followForm.append(followTitle,followLabel,followInput,followCounter,followSubmit);
   followDialog.append(closeFollow,followForm);app.append(followDialog);
   followDialog.addEventListener('click',e=>{if(e.target===followDialog)followDialog.close()});
-  function newReading(){
+  // The provider consent status is always read from the authenticated server.
+  // Never continue on a client flag, failed request or unconfirmed consent.
+  const readingAccessOptions={credentials:'same-origin',cache:'no-store',redirect:'error'};
+  const readingConsentText='Разрешаю передавать DeepSeek текст текущего и предыдущих вопросов этого расклада, выпавшие карты и выбранные результаты расчёта для трактовки. Дата, время и город рождения не передаются отдельно. Не указывай личные данные в самом вопросе.';
+  async function readingAccess(){
+    try{
+      const response=await fetch('/api/reading',{...readingAccessOptions,signal:AbortSignal.timeout(8000)});
+      if(response.status===401)return 'login';
+      if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return 'error';
+      return (await response.json()).consent===true?'ready':'consent';
+    }catch{return 'error'}
+  }
+  function readingConsentControls(parent,onDone,onError){
+    const label=node('label','reading-consent-inline'),check=node('input');check.type='checkbox';check.required=true;
+    label.append(check,node('span','',readingConsentText));const confirm=node('button','thread-gold','Подтвердить согласие');confirm.type='button';confirm.disabled=true;
+    check.addEventListener('change',()=>{confirm.disabled=!check.checked});
+    confirm.addEventListener('click',async()=>{
+      if(!check.checked||confirm.disabled)return;
+      confirm.disabled=true;check.disabled=true;
+      try{
+        const response=await fetch('/api/reading',{...readingAccessOptions,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'consent',version:1,allowed:true}),signal:AbortSignal.timeout(8000)});
+        if(response.status===401){onError('login');return;}
+        if(!response.ok||!response.headers.get('content-type')?.includes('application/json')||(await response.json()).consent!==true){onError('error');return;}
+        window.dispatchEvent(new Event('reading-consent-updated'));onDone();
+      }catch{onError('error')}
+    });
+    parent.append(label,confirm);
+  }
+  let readingGateBusy=false;
+  async function requireReadingAccess(){
+    if(readingGateBusy)return false;
+    readingGateBusy=true;
+    try{
+      const state=await readingAccess();if(state==='ready')return true;
+      return await new Promise(resolve=>{
+        const gate=node('dialog','reading-access-dialog'),title=node('h2','','Перед раскладом'),content=node('div',''),status=node('p','');
+        gate.setAttribute('aria-label','Вход и согласие для расклада');status.setAttribute('role','status');
+        gate.append(title,content);app.append(gate);
+        let done=false;
+        const finish=accepted=>{if(done)return;done=true;if(gate.open)gate.close();gate.remove();resolve(accepted)};
+        gate.addEventListener('close',()=>finish(false));
+        const openProfile=()=>{
+          const profile=app.querySelector('.account-dialog'),trigger=app.querySelector('.profile-trigger');
+          if(!profile||!trigger)return;
+          if(!profile.open){
+            profile.addEventListener('close',async()=>{if(done)return;const state=await readingAccess();if(state==='login'){finish(false);return}render(state);},{once:true});
+            trigger.click();
+          }
+        };
+        const render=state=>{
+          if(done)return;
+          if(state==='ready'){finish(true);return;}
+          content.replaceChildren(status);
+          const btn=(label,cls,action)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',action);content.append(b);return b};
+          const recheck=async()=>{status.textContent='Проверяем доступ…';render(await readingAccess())};
+          if(state==='login'){
+            status.textContent='Войди через Telegram и подтверди передачу данных для трактовки.';
+            btn('Войти через Telegram','thread-gold',openProfile);
+          }else if(state==='consent'){
+            status.textContent='Для персональной трактовки нужно отдельное согласие на обработку вопроса в DeepSeek. Без согласия вопрос не отправляется. Отозвать согласие можно в профиле.';
+            readingConsentControls(content,recheck,render);
+          }else{status.textContent='Не удалось проверить доступ. Попробуй ещё раз.';btn('Повторить проверку','thread-gold',recheck);}
+          btn('Отмена','thread-secondary',()=>finish(false));
+        };
+        render(state);gate.showModal();if(state==='login')openProfile();
+      });
+    }finally{readingGateBusy=false}
+  }
+  async function newReading(){
+    if(!(await requireReadingAccess()))return;
     const birth={};
     for(const key of ['name','date','city','time','unknown','location','chart'])if(guided&&Object.hasOwn(guided,key))birth[key]=guided[key];
     resetDraw();clearTimeout(timer);field.value='';resizeQuestion();
@@ -386,7 +455,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     const left=FOLLOWUP_LIMIT-(thread.length-1);
     const counter=node('p','thread-count',left>0?'Осталось уточнений: '+left+' из '+FOLLOWUP_LIMIT:'Все '+FOLLOWUP_LIMIT+' уточнений завершены. Твой расклад целиком остаётся выше.');
     threadActions.append(counter);
-    if(left>0){const next=node('button','thread-gold','Продолжить расклад →');next.type='button';next.onclick=()=>{followInput.value='';followCounter.textContent='Уточнение '+thread.length+' из '+FOLLOWUP_LIMIT+' · Период: '+(AdaptiveSpread.normalizedPeriod(thread.at(-1)?.plan?.period)?.label||'Без привязки ко времени');followDialog.showModal();followInput.focus()};threadActions.append(next)}
+    if(left>0){const next=node('button','thread-gold','Продолжить расклад →');next.type='button';next.onclick=async()=>{if(!(await requireReadingAccess()))return;followInput.value='';followCounter.textContent='Уточнение '+thread.length+' из '+FOLLOWUP_LIMIT+' · Период: '+(AdaptiveSpread.normalizedPeriod(thread.at(-1)?.plan?.period)?.label||'Без привязки ко времени');followDialog.showModal();followInput.focus()};threadActions.append(next)}
     const fresh=node('button',left>0?'thread-secondary':'thread-gold','Сделать новый расклад');fresh.type='button';fresh.onclick=newReading;threadActions.append(fresh);threadActions.append(homeButton('thread-secondary thread-home'));
     threadActions.append(node('p','thread-footnote','Расклад — символический способ взглянуть на ситуацию, не гарантия событий. Важные решения принимай с опорой на факты и, при необходимости, помощь специалистов.'));
     panel.append(threadActions);
@@ -455,13 +524,6 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     if(guided?.date)return guided.date;
     try{const p=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');return p?.consent?p.date:null;}catch{return null;}
   }
-  const planetsForTheme={
-    relationship:['Venus','Moon','Mars','Saturn','Mercury'],
-    work:['Saturn','Jupiter','Mercury','Mars','MC'],
-    money:['Venus','Jupiter','Saturn','Mercury','Pluto'],
-    self:['Sun','Moon','Mercury','Saturn','ASC']
-  };
-  const housesForTheme={relationship:[5,7,8],work:[2,6,10,11],money:[2,8,10],self:[1,4,12]};
   function computedContext(round){
     const at=round.at||readingMoment;
     const date=round.referenceDate||submissionDate(at);if(!date)return {};
@@ -470,22 +532,15 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     const out={referenceDate:date,...(limit?{horizonEnd:limit}:{})};
     const matrix=window.TvoyMatrix?.calculate(birthForReading(),date,limit);
     if(matrix){
-      const p=matrix.points,a=matrix.axes;
-      const relevant=round.plan.theme==='relationship'?{center:p.center,leftAxis:a.left,bottomAxis:a.bottom}
-        :round.plan.theme==='money'||round.plan.theme==='work'?{center:p.center,rightAxis:a.right,topAxis:a.top}
-        :{center:p.center,personal:matrix.lines.personal,spiritual:matrix.lines.spiritual};
-      out.matrix={version:matrix.version,ageConvention:matrix.ageConvention,current:matrix.period,next:matrix.nextPeriods.slice(0,3),relevant};
+      // Do not export exact age boundaries (which can encode birth day).
+      out.matrix={version:matrix.version,ageConvention:matrix.ageConvention,
+        ...(matrix.period?{currentArcana:matrix.period.arcana}:{}),
+        next:matrix.nextPeriods.slice(0,3).map(p=>({arcana:p.arcana,month:p.from.slice(0,7)}))};
     }
     if(readingContext){
       try{
-        const t=NatalEngine.transits(readingContext,new Date(at));
-        const exact=!readingContext.unknown;
-        const chosen=planetsForTheme[round.plan.theme]||planetsForTheme.self;
-        const hs=housesForTheme[round.plan.theme]||housesForTheme.self;
-        const rank=a=>(a.applying?1:0)+(chosen.includes(a.target)?3:0)+(chosen.includes(a.id)?1:0)+(hs.includes(a.house)?1:0)-a.orb;
-        out.astrology={hasBirthTime:exact,method:'natal-transits-at-request',
-          natal:readingContext.planets.filter(p=>chosen.includes(p.id)&&!p.uncertain).slice(0,4).map(p=>({id:p.id,sign:p.sign,...(exact&&p.house?{house:p.house}:{})})),
-          transits:exact?t.aspects.filter(a=>chosen.includes(a.target)||hs.includes(a.house)).sort((a,b)=>rank(b)-rank(a)).slice(0,3).map(a=>({id:a.id,target:a.target,angle:a.angle,orb:Math.round(a.orb*100)/100,applying:a.applying,...(a.house?{house:a.house}:{})})):[]};
+        const a=NatalEngine.readingFactors(readingContext,new Date(at),date,limit,round.plan.theme);
+        if(a)out.astrology=a;
       }catch{}
     }
     return out;
@@ -530,9 +585,12 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     const button=(label,cls,action)=>{const b=node('button',cls,label);b.type='button';b.addEventListener('click',action);controls.append(b);return b;};
     function fallback(message,reason){
       if(!main.isConnected||complete)return;
-      status.textContent=message;controls.replaceChildren(status);visibleBase(true);
-      if(reason==='login'||reason==='consent'){
-        button(reason==='login'?'Войти в профиль':'Открыть настройки трактовки','thread-gold',()=>{
+      status.textContent=message;controls.replaceChildren(status);visibleBase(false);
+      if(reason==='consent'){
+        readingConsentControls(controls,()=>run(),reason=>fallback(reason==='login'?'Войди, чтобы продолжить расклад.':'Не удалось сохранить согласие. Попробуй снова.',reason));return;
+      }
+      if(reason==='login'){
+        button('Войти через Telegram','thread-gold',()=>{
           const dialog=profile();const launch=document.querySelector('#app .profile-trigger');
           if(!dialog||!launch)return;
           // This is the user's existing authorized sign-in / consent flow, not a bypass.
@@ -554,7 +612,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         if(!main.isConnected)return;
         if(r.status===401){fallback('Войди, чтобы получить расширенный разбор. Карты уже сохранены в этой вкладке.','login');return;}
         if(!r.ok||!r.headers.get('content-type')?.includes('application/json')){fallback('Не удалось проверить доступ к трактовке. Можно повторить запрос, не меняя карты.');return;}
-        if(!(await r.json()).consent){fallback('Включи разбор с ИИ в профиле. Карты не нужно вытягивать снова.','consent');return;}
+        if(!(await r.json()).consent){fallback('Для трактовки нужно согласие на DeepSeek. Карты уже сохранены.','consent');return;}
       }catch{fallback('Не удалось связаться с сервером. Можно повторить запрос, не меняя карты.');return;}
       try{
         const cards=r=>r.cards.map((c,i)=>({id:c.id,reversed:!!c.reversed,position:r.plan.roles[i].label}));
@@ -571,7 +629,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         const result=await res.json();
         if(!res.ok){
           if(res.status===401||result?.error==='sign-in-required'){fallback('Войди, чтобы получить расширенный разбор. Карты уже сохранены в этой вкладке.','login');return;}
-          if(result?.error==='confirmation-required'){fallback('Включи разбор с ИИ в профиле. Карты не нужно вытягивать снова.','consent');return;}
+          if(result?.error==='confirmation-required'){fallback('Для трактовки нужно согласие на DeepSeek. Карты уже сохранены.','consent');return;}
           if(result?.error==='outside-reading-scope'){fallback('Этот вопрос не подходит для трактовки.','scope');return;}
           const problem={busy:'Сервис занят другими раскладами. Попробуй ещё раз чуть позже.',limit:'Достигнут лимит разборов.',input:'Сайт не смог обработать запрос.','provider':'Сервис трактовки не вернул ответ. Можно повторить запрос.'}[result?.error];
           fallback(problem||'Трактовка сейчас недоступна. Можно повторить запрос.');return;
@@ -580,13 +638,14 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         const section=node('div','thread-ai-result');
         section.append(node('p','thread-eyebrow','Трактовка'));
         appendParagraphs(section,result.reading.split(/\n\s*\n/u).filter(Boolean));
-        complete=true;controls.replaceWith(section);
+        complete=true;round.aiReady=true;controls.replaceWith(section);
         if(Array.isArray(result.cardNotes)&&result.cardNotes.length===cardNotes.length&&result.cardNotes.every(v=>typeof v==='string'&&v.trim())){
           result.cardNotes.forEach((v,i)=>{cardNotes[i].textContent=v;cardNotes[i].hidden=false;});
           const details=main.parentElement?.querySelector(':scope > .thread-card-details');if(details)details.hidden=false;
         }else cardNotes.forEach(p=>{p.hidden=true;});
         main.querySelectorAll(':scope > p').forEach(p=>{if(!p.classList.contains('thread-eyebrow'))p.hidden=true;});
         for(const stale of main.parentElement?.querySelectorAll(':scope > .thread-step, :scope > .thread-links')||[])stale.hidden=true;
+        if(prior.length)showTarotRecommendation(round,section);
       }catch{fallback('Трактовка сейчас недоступна. Можно повторить запрос.');}
     }
     // Always release the guard even on an early access failure.
@@ -641,7 +700,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
     if(round.revealed.length===3)finish();
     if(!restore)container.scrollIntoView({behavior:reduced()?'auto':'smooth',block:'start'});
   }
-  followForm.addEventListener('submit',e=>{e.preventDefault();const raw=followInput.value.trim();if(!raw||thread.length===0||thread.length-1>=FOLLOWUP_LIMIT||!thread.at(-1).result)return;const at=new Date();const round={plan:followPlan(raw),cards:drawFollowCards(),revealed:[],at:at.toISOString(),referenceDate:submissionDate(at)};if(round.cards.length!==3||round.cards.some(c=>!c.id)){followCounter.textContent='В этой колоде недостаточно свободных карт. Начни новый расклад.';return}thread.push(round);followDialog.close();appendFollowRound(round);checkpoint()});
+  followForm.addEventListener('submit',async e=>{e.preventDefault();const raw=followInput.value.trim();if(!raw||thread.length===0||thread.length-1>=FOLLOWUP_LIMIT||!thread.at(-1).result)return;if(!(await requireReadingAccess())||!followDialog.open||raw!==followInput.value.trim())return;const at=new Date();const round={plan:followPlan(raw),cards:drawFollowCards(),revealed:[],at:at.toISOString(),referenceDate:submissionDate(at)};if(round.cards.length!==3||round.cards.some(c=>!c.id)){followCounter.textContent='В этой колоде недостаточно свободных карт. Начни новый расклад.';return}thread.push(round);followDialog.close();appendFollowRound(round);checkpoint()});
   function showReading(){
     if(!panel.hidden||!currentPlan||!currentCards.length)return;
     interpret.hidden=true;app.classList.add('inline-read');panel.classList.add('inline-thread');panel.replaceChildren();panel.hidden=false;
@@ -775,9 +834,9 @@ function storyResponse(g){
  }
  if(step===4){screen(4,'Давай познакомимся','Укажи данные рождения для персонального символического разбора.');const name=input('text','Как к тебе обращаться?',guided.name),date=input('date','Дата рождения',guided.date),city=input('text','Город рождения',guided.city),time=input('time','Время рождения',guided.time);date.max=new Date().toISOString().slice(0,10);const cities=element('div');cities.className='guided-city-options';let selected=guided.location||null;const refresh=()=>{cities.replaceChildren();if(selected&&city.value===selected.label)return;for(const c of CityAutocomplete.suggestions(city.value)){const b=button(c.label,()=>{selected=c;city.value=c.label;cities.replaceChildren();guided.city=c.label;guided.location=c;checkpoint()});cities.append(b)}};city.addEventListener('input',()=>{selected=null;guided.location=null;refresh()});const unknown=input('checkbox','Не знаю точное время');unknown.checked=!!guided.unknown;time.disabled=unknown.checked;unknown.addEventListener('change',()=>{time.disabled=unknown.checked;guided.unknown=unknown.checked;checkpoint()});for(const [label,control,key] of [['Имя',name,'name'],['Дата рождения',date,'date'],['Время рождения',time,'time'],['Город рождения',city,'city']]){const l=element('label',label);l.append(control);guide.append(l);if(control===city)guide.append(cities);control.addEventListener('input',()=>{guided[key]=control.value;checkpoint()})}const u=element('label','Не знаю точное время рождения');u.prepend(unknown);guide.append(u);const remember=input('checkbox','Запомнить мои данные на этом устройстве');const rememberLabel=element('label','Запомнить мои данные на этом устройстве');rememberLabel.prepend(remember);guide.append(rememberLabel);let saved=null;try{const p=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');if(p?.consent&&p.name&&p.date&&p.city&&(p.time||p.unknown))saved=p}catch{}if(saved){const offer=element('div');offer.className='guided-saved-birth';offer.append(element('p','Есть сохранённые данные: '+saved.name+' · '+saved.date+' · '+saved.city),button('Подставить мои данные',()=>{name.value=saved.name;date.value=saved.date;city.value=saved.city;time.value=saved.time||'';unknown.checked=!!saved.unknown;time.disabled=unknown.checked;selected=null;guided.location=null;Object.assign(guided,{name:name.value,date:date.value,city:city.value,time:time.value,unknown:unknown.checked});refresh();checkpoint();offer.remove()}));guide.insertBefore(offer,guide.querySelector('label'))}const error=element('p');error.setAttribute('role','alert');guide.append(error,button('Продолжить',()=>{try{if(!name.value.trim()||!date.value||date.value>date.max||(!unknown.checked&&!time.value))throw Error('Заполни имя, дату и время рождения.');const loc=selected||CityAutocomplete.suggestions(city.value).find(c=>c.label===city.value)||NatalEngine.findCity(city.value);if(!loc)throw Error('Выбери город из предложенного списка.');guided.chart=NatalEngine.calculate({date:date.value,time:time.value,unknown:unknown.checked,...loc});guided.location=loc;guided.name=name.value.trim();guided.date=date.value;guided.city=city.value;guided.time=time.value;guided.unknown=unknown.checked;if(remember.checked){try{const old=JSON.parse(localStorage.getItem('tvoi-rasklad.profile.v1')||'null');localStorage.setItem('tvoi-rasklad.profile.v1',JSON.stringify({name:guided.name,date:guided.date,city:guided.city,time:guided.unknown?'':guided.time,unknown:guided.unknown,gender:old?.gender||'neutral',location:{latitude:loc.latitude,longitude:loc.longitude,zone:loc.zone},consent:{version:'local-v0.1-2026-12-04',acceptedAt:new Date().toISOString()}}));app.dispatchEvent(new Event('guided-profile-saved'))}catch{throw Error('Не удалось сохранить данные в браузере. Сними галочку, чтобы продолжить без сохранения.')}}renderGuide(8)}catch(e){error.textContent=e.message}}),button('Пропустить',()=>{guided.chart=null;renderGuide(3)}))}
 
- if(step===5){loadingRows(5,'Колода готовится к раскладу','Пять карт для твоего вопроса.',['Подбираю позиции расклада','Подготавливаю изображения карт','Открываю пространство расклада'],run,()=>{guide.close();field.value=guided.question;draw()},prepareArt);return}
+ if(step===5){loadingRows(5,'Колода готовится к раскладу','Пять карт для твоего вопроса.',['Подбираю позиции расклада','Подготавливаю изображения карт','Открываю пространство расклада'],run,async()=>{if(!(await requireReadingAccess())){if(guide.open)renderGuide(3);return}if(!guide.open)return;guide.close();field.value=guided.question;draw()},prepareArt);return}
  }
- function openGuide(){clearTimeout(timer);warmGuideBackgrounds([1,2]);preparedCards=null;guided={};if(!guide.open)guide.showModal();renderGuide(0)}
+ async function openGuide(){if(!(await requireReadingAccess()))return;clearTimeout(timer);warmGuideBackgrounds([1,2]);preparedCards=null;guided={};if(!guide.open)guide.showModal();renderGuide(0)}
  form.addEventListener('submit',e=>{e.preventDefault();openGuide()});
  start.addEventListener('click',()=>{if(!restoringSession)openGuide()});
  panel.querySelector('.reading-again').addEventListener('click',newReading);
@@ -831,19 +890,49 @@ function storyResponse(g){
   if(p.recipient==='self'){recentSelfBirth=p;recommendation(natalResult,'А каким может стать ваш 2027 год?','Продолжите знакомство со своей картой: исследуйте темы нового года. Данные рождения уже есть.','Открыть прогноз на 2027 год',()=>go('year',p))}
   else recommendation(natalResult,'Проверьте, как сочетаются ваши карты','Посмотрите на вашу связь через сопоставление двух натальных карт. Данные человека'+(p.name?' ('+p.name+')':'')+' уже готовы.','Проверить вашу совместимость',()=>go('compat',readOwnBirth(),p));
  }
- function showTarotRecommendation(){
-  if(panel.hidden||!currentPlan)return;
-  panel.querySelector('.service-recommendation')?.remove();
-  const q=String(currentPlan.raw).toLowerCase().replace(/ё/g,'е'),id=currentPlan.id;
-  if(/суицид|убийств|диагноз|лекарств|болезн|беремен|здоров|угроз.*жизн/.test(q))return;
-  const romance=/отношен|любов|люблю|партнер|парень|девуш|бывш|свидан|влюб|расстав|супруг|мужчина/.test(q)||['silence','reunion','newlove','breakup','feelings'].includes(id);
-  if(romance&&!['family','friends','newlove'].includes(id)&&!(/коллег|началь|сотрудник/.test(q)&&! /любов|влюб|свидан|партнер|отношен/.test(q))){recommendation(panel,'Взгляните на вашу связь глубже','Сопоставьте две натальные карты и исследуйте особенности взаимодействия.','Проверить совместимость',()=>go('compat',readOwnBirth()));return}
-  if(['business','job','study','money','purpose','self','year','all','month','move'].includes(id)||/самореализац|будущ|что меня ждет|перспектив|призван/.test(q))recommendation(panel,'Какой может быть ваша следующая глава?','Посмотрите на темы 2027 года, используя натальную карту и Таро.','Составить прогноз на 2027 год',()=>go('year',readOwnBirth()));
+ // A recommendation is optional, local and specific to the last two questions.
+ // General plan themes are inherited by follow-ups; don't classify from them alone.
+ function threadTopic(plan){
+  const q=String(plan?.raw||'').toLowerCase().replace(/ё/g,'е');
+  if(!q||/суицид|самоубийств|убийств|диагноз|лекарств|болезн|беремен|здоров|угроз.*жизн|насили|побои|абьюз|бьет|избива/.test(q))return null;
+  const self=/самореализац|предназнач|призван|талант|способност|сильн.{0,8}сторон|слаб.{0,8}сторон|понять себя|разобратьс[яь] в себе|раскрыть себя|личностн.{0,8}рост|самооцен|внутренн.{0,12}блок|почему я (?:выбираю|реагирую|боюсь)/.test(q);
+  if(self)return 'natal';
+  const nonRomantic=/коллег|началь|сотрудник|делов.{0,8}партнер|бизнес.партнер|клиент|родител|мам[ауыой]|пап[ауыой]|ребен|дет[иея]|сестр|брат|подруг|дружб/.test(q);
+  const knownPartner=/ко мне относ|относится ко мне|относится.*(?:ко мне|от меня)|хочет.*от меня|(?:он|она).{0,16}чувств|чувств.{0,16}(?:он|она)|что (?:он|она) (?:чувству|дума|хоч)|чувств.{0,12}(?:ко мне|к нему|к ней)|между нами|наш[иеа].{0,6}отношен|с ним|с ней|написать ему|написать ей|его намерен|ее намерен|мой партнер|моя партнерша|мужчин|девуш|парен|супруг|бывш|свидан|совместим|отношен.{0,12}с (?:ним|ней|мужем|женой)|(?:он|она) меня|любит ли|тянет ли/.test(q);
+  const unknownPartner=/встретить.*любов|будущ.{0,8}партнер|когда.*познаком|нов[ыо].{0,10}отношен/.test(q);
+  if(!nonRomantic&&!unknownPartner&&knownPartner&&plan.theme==='relationship')return 'compat';
+  const otherYear=/202[89]|20[3-9][0-9]/.test(q);
+  const yearMention=/2027|(?:следующ|ближайш|будущ|нов).{0,12}год|на год|за год|в течение года|этот год/.test(q);
+  const outlook=/план|прогноз|перспектив|ждет|ожида|будет|развива|измен|цели|двигат|готовит/.test(q);
+  if(!otherYear&&(yearMention||plan.period?.band==='year')&&outlook&&!nonRomantic)return 'year';
+  return null;
+ }
+ function threadRecommendationKind(rounds){
+  if(rounds.length<2||!rounds.at(-1)?.aiReady)return null;
+  const previous=threadTopic(rounds.at(-2)?.plan),latest=threadTopic(rounds.at(-1)?.plan);
+  return latest&&latest===previous?latest:null;
+ }
+ const threadRecommendations={
+  compat:{before:'Чтобы глубже разобраться в динамике между вами, можно посмотреть ',label:'совместимость по вашим данным рождения',after:'.'},
+  natal:{before:'Чтобы лучше понять свои качества, привычные сценарии и направления развития, можно посмотреть ',label:'натальную карту и матрицу судьбы',after:'.'},
+  year:{before:'Если хочется взглянуть шире на планы и возможные перемены, можно посмотреть ',label:'персональный прогноз на 2027 год',after:'.'}
+ };
+ function recommendationURL(kind,origin,path){
+  if(!Object.hasOwn(threadRecommendations,kind))return null;
+  const url=new URL(origin);url.pathname=path;url.search='';url.hash='';url.searchParams.set('service',kind);return url.href;
+ }
+ function showTarotRecommendation(round,section){
+  // One understated recommendation, only after an actual successful follow-up.
+  if(panel.hidden||thread.at(-1)!==round||!section.isConnected||panel.querySelector('.thread-inline-recommendation'))return;
+  const kind=threadRecommendationKind(thread);if(!kind)return;
+  const offer=threadRecommendations[kind],line=node('p','thread-inline-recommendation'),link=node('a','',offer.label);
+  link.href=recommendationURL(kind,location.origin,location.pathname);link.target='_blank';link.rel='noopener noreferrer';
+  link.title='Откроется в новой вкладке; расклад останется здесь';link.style.color='#f1d399';link.style.textDecoration='underline';link.style.textUnderlineOffset='3px';
+  line.append(document.createTextNode(offer.before),link,document.createTextNode(offer.after));section.append(line);
  }
  new MutationObserver(()=>{if(!compatResult.hidden)recommendation(compatResult,'Есть конкретный вопрос о ваших отношениях?','Исследуйте ситуацию с помощью тематического расклада Таро.','Задать вопрос картам',()=>go('tarot'))}).observe(compatResult,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(()=>{if(!yearResult.hidden)recommendation(yearResult,'Хотите подробнее исследовать одну из тем года?','Задайте свой вопрос — мы подберём подходящую схему расклада.','Сделать расклад Таро',()=>go('tarot'))}).observe(yearResult,{attributes:true,attributeFilter:['hidden']});
  new MutationObserver(showNatalRecommendation).observe(natalResult,{attributes:true,attributeFilter:['hidden']});
- new MutationObserver(showTarotRecommendation).observe(panel,{attributes:true,attributeFilter:['hidden']});
 
 // The active workspace lives only in this browser tab; no network sync or permanent history.
 const SESSION_KEY='tvoi-rasklad.active-work.v1';
@@ -880,7 +969,16 @@ back.addEventListener('click',checkpoint);
 app.addEventListener('toggle',scheduleCheckpoint,true);
 window.addEventListener('scroll',scheduleCheckpoint,{passive:true});window.addEventListener('pagehide',checkpoint);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')checkpoint()});
+function openRecommendedService(){
+ // A recommendation opens a separate tab with an allowlisted service name only.
+ // Use the ordinary site's entry controls and leave the originating tab untouched.
+ const entry=new URL(location.href),target=entry.searchParams.get('service');
+ if(!Object.hasOwn(threadRecommendations,target))return false;
+ entry.searchParams.delete('service');history.replaceState(history.state,'',entry);
+ ({compat:compatLink,natal:natalLink,year:yearLink})[target].click();return true;
+}
 async function restoreSession(){
+ if(openRecommendedService())return;
  let s;try{s=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null')}catch{return}
  if(!s||s.v!==1||!Object.hasOwn(forms,s.service)||!['form','loading','result','reading'].includes(s.phase))return;
  restoringSession=true;restoredPayload=s;
@@ -939,7 +1037,7 @@ setTimeout(async()=>{try{await restoreSession()}catch{restoringSession=false;res
  function setCity(input,value){if(!value){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));return}if(!window.CityAutocomplete?.set(input,value)){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.blur()}}
  function refreshAvatar(){const name=String(profile.name||'').trim();initial.textContent=Array.from(name)[0]?.toUpperCase()||'';initial.hidden=!name;avatar.hidden=!!name;trigger.setAttribute('aria-label',name?'Личный профиль: '+name:'Открыть личный профиль')}
  function syncUnknown(){form.elements.time.disabled=form.elements.unknown.checked}
- function loadProfile(){pendingChart=null;form.elements.gender.value=profile.gender||'neutral';form.elements.localConsent.checked=!!profile.consent;dialog.querySelectorAll('.legal-registration input').forEach(el=>el.checked=false);for(const k of ['name','date','time'])form.elements[k].value=profile[k]||'';form.elements.unknown.checked=!!profile.unknown;setCity(form.elements.city,profile.city||'');syncUnknown();status.textContent=''}
+ function loadProfile(){pendingChart=null;form.elements.gender.value=profile.gender||'neutral';form.elements.localConsent.checked=!!profile.consent;dialog.querySelectorAll('.account-guest input[required]').forEach(el=>{el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}))});for(const k of ['name','date','time'])form.elements[k].value=profile[k]||'';form.elements.unknown.checked=!!profile.unknown;setCity(form.elements.city,profile.city||'');syncUnknown();status.textContent=''}
  function apply(target,mapping){if(!target||target.elements.recipient?.value==='other')return;for(const [k,name] of Object.entries(mapping)){const el=target.elements[name];if(!el)continue;const old=auto.get(el);if(k==='unknown'){if(!el.checked||el.checked===old){el.checked=!!profile.unknown;auto.set(el,el.checked);el.dispatchEvent(new Event('change',{bubbles:true}))}continue}const val=String(profile[k]||'');if(el.value&&el.value!==old)continue;if(!val&&old===undefined)continue;if(k==='city')setCity(el,val);else el.value=val;auto.set(el,el.value)}}
  app.addEventListener('restore-personal-natal-fields',()=>{const [selector,mapping]=fields[1];const f=app.querySelector(selector);apply(f,mapping);f.elements.gender.value=profile.gender==='neutral'?'':profile.gender||'';});
  function fillAll(){fields.forEach(([s,m])=>apply(app.querySelector(s),m))}
