@@ -110,7 +110,7 @@ test('the actual /api/reading handler passes the entire ordered chain only after
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
 });
 
-test('r6 keeps opt-in and v2 timing context bounded; profile birth fields are never forwarded',async()=>{
+test('r7 keeps opt-in and v2 timing context bounded; profile birth fields are never forwarded',async()=>{
  const origin='https://tvoyrasklad.ru',cardCatalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица'};
  let sent;
  const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',cardCatalog,authenticate:t=>t==='fiction'?'fictional':null,
@@ -126,7 +126,7 @@ test('r6 keeps opt-in and v2 timing context bounded; profile birth fields are ne
  try{
   assert.equal((await post(data)).status,403);assert.equal(sent,undefined);
   assert.equal((await post({action:'consent',version:1,allowed:true})).status,200);
-  const own=await post(data);assert.equal(own.status,200);assert.equal(own.headers.get('x-reading-build'),'r6');
+  const own=await post(data);assert.equal(own.status,200);assert.equal(own.headers.get('x-reading-build'),'r7');
   const source=JSON.parse(sent.messages[1].content);
   assert.equal(source.context.astrology.windows.length,1);
   assert.deepEqual(source.context.matrix,{method:'tr-matrix-v1',ageConvention:'tr-age-marker-15m-v1',current:{arcana:2},next:[{arcana:4,month:'2027-02'}]});
@@ -137,5 +137,32 @@ test('r6 keeps opt-in and v2 timing context bounded; profile birth fields are ne
   assert.equal(noTime.natal[0].house,undefined);assert.deepEqual(noTime.windows,[]);assert.deepEqual(noTime.houses,[]);assert.deepEqual(noTime.transits,[]);
   assert.equal((await post({action:'consent',version:1,allowed:false})).status,200);
   assert.equal((await post(data)).status,403);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
+});
+
+test('structured reading keeps headings, compact paragraphs, the full legacy reading, and safe plain text',async()=>{
+ const origin='https://tvoyrasklad.ru',cardCatalog={'major-00':'Шут','major-01':'Маг','major-02':'Жрица'};
+ const notes=['Не жди свежих обещаний.','Посмотри, что человек сам предлагает.','Один шаг достаточно сделать сегодня.'];
+ const sections=[
+   {heading:'## Возможность есть',paragraphs:['**Искра может появиться**, но важны поступки, а не красивые обещания.']},
+   {heading:'Что изменится к весне',paragraphs:['Окно для разговора не значит, что всё решится за вас.','Сверяйся прежде всего с тем, что действительно происходит.']},
+   {heading:'Не жди знака',paragraphs:['Предложи встретиться и посмотри, предложит ли человек другой день, если занят.']}
+ ];
+ let sent,providerReply={sections,cardNotes:notes};
+ const route=createPublicReading({origin,enabled:true,key:'test-only-not-credential',dbPath:':memory:',cardCatalog,authenticate:t=>t==='fiction'?'fictional':null,
+ fetchImpl:async(_url,opt)=>{sent=JSON.parse(opt.body);return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify(providerReply)}}]});}});
+ const server=createServer((req,res)=>route(req,res));server.listen(0,'127.0.0.1');await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/reading';
+ const post=x=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,Cookie:'__Host-tr_session=fiction'},body:JSON.stringify(x)});
+ const data={question:'Как могут развиться отношения?',cards:Object.keys(cardCatalog).map(id=>({id,reversed:false,position:'Тема'})),period:{band:'long',label:'Полгода'},cardNotes:true};
+ try{
+  assert.equal((await post({action:'consent',version:1,allowed:true})).status,200);
+  const own=await post(data);assert.equal(own.status,200);assert.equal(own.headers.get('x-reading-build'),'r7');
+  assert.match(sent.messages[0].content,/4–5 объектов для первого разбора и 2–3 для продолжения/);
+  const val=await own.json();assert.equal(val.sections[0].heading,'Возможность есть');assert.equal(val.sections[1].paragraphs.length,2);
+  assert.match(val.reading,/Возможность есть\n\nИскра/);assert.match(val.reading,/другой день/);
+  assert.doesNotMatch(val.reading,/#|\*\*/);assert.deepEqual(val.cardNotes,notes);
+  providerReply={sections:[{heading:'Без параграфов',paragraphs:[]}],reading:'**Прикинь заранее**, в каком формате хочешь встречаться, и предложи одну конкретную дату, вместо того чтобы открывать старый спор. '.repeat(5),cardNotes:notes};
+  const old=await (await post(data)).json();assert(!old.sections);assert.match(old.reading,/Прикинь заранее/);assert.doesNotMatch(old.reading,/\*\*/);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
 });
