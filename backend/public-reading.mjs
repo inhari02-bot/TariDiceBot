@@ -5,7 +5,8 @@ import {DatabaseSync} from 'node:sqlite';
 const URL_DEEPSEEK='https://api.deepseek.com/chat/completions';
 const idRx=/^(?:major-(?:0[0-9]|1[0-9]|2[01])|(?:wands|cups|swords|pentacles)-(?:0[1-9]|10|page|knight|queen|king))$/u;
 const modes=new Set(['short','month','long','year','none']);
-const maxRequest=24576;
+// Bounded to seven prior rounds and the 2,000-character UI questions.
+const maxRequest=65536;
 const symbolName=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n?s.trim().normalize('NFC'):null;
 const planetIds=new Set(['Sun','Moon','Mercury','Venus','Mars','Jupiter','Saturn','Uranus','Neptune','Pluto','ASC','MC']);
 const point=n=>Number.isInteger(n)&&n>=1&&n<=22;
@@ -43,7 +44,7 @@ function contextForModel(c){
 }
 function validate(input,cardCatalog){
  if(!input||typeof input!=='object'||Array.isArray(input)||input.provider!==undefined||input.model!==undefined)return null;
- const question=symbolName(input.question,1000), firstQuestion=input.firstQuestion===undefined?undefined:symbolName(input.firstQuestion,1000);
+ const question=symbolName(input.question,2000), firstQuestion=input.firstQuestion===undefined?undefined:symbolName(input.firstQuestion,2000);
  if(!question||firstQuestion===null||!Array.isArray(input.cards)||input.cards.length<3||input.cards.length>13)return null;
  function mapCards(xs){
   const found=new Set();
@@ -53,17 +54,25 @@ function validate(input,cardCatalog){
    return {name:cardCatalog[c.id],orientation:c.reversed?'перевёрнутая':'прямая',position:symbolName(c.position,100)};
   });
  }
- let cards,prior;
+ let cards,prior,priorRounds;
  try{
   cards=mapCards(input.cards);
   if(input.priorCards!==undefined){
    if(!firstQuestion||!Array.isArray(input.priorCards)||input.priorCards.length<3||input.priorCards.length>13)return null;
    prior=mapCards(input.priorCards);
   }
+  if(input.priorRounds!==undefined){
+   if(!Array.isArray(input.priorRounds)||input.priorRounds.length<1||input.priorRounds.length>7)return null;
+   priorRounds=input.priorRounds.map((round,i)=>{
+    const question=symbolName(round?.question,2000);
+    if(!question||!Array.isArray(round.cards)||round.cards.length<3||round.cards.length>(i===0?13:3))throw Error('round');
+    return {question,cards:mapCards(round.cards)};
+   });
+  }
  }catch{return null;}
  const t=input.period;
  const period=t&&modes.has(t.band)&&symbolName(t.label,60)?{band:t.band,label:symbolName(t.label,60),point:t.point===true}:{band:'none',label:'Без привязки ко времени',point:false};
- return {question,firstQuestion,cards,priorCards:prior,period,context:contextForModel(input.context)};
+ return {question,cards,...(priorRounds?{priorRounds}:{firstQuestion,priorCards:prior}),period,context:contextForModel(input.context)};
 }
 function budget(db,daily,perAccount){
  db.exec('CREATE TABLE IF NOT EXISTS reading_quota(day TEXT NOT NULL, owner TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day,owner));');
@@ -102,40 +111,13 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
  const pruneConsent=db.prepare('DELETE FROM reading_consent WHERE accepted<?');
  const hasConsent=owner=>!!readConsent.get(owner,version,Date.now()-consentTTL);
  const publicStatus=dbPath==='/state/reading-quota.sqlite';
- if(publicStatus){
-  db.exec('CREATE TABLE IF NOT EXISTS reading_release_test(release TEXT PRIMARY KEY, result TEXT NOT NULL);');
-  const claim=db.prepare("INSERT OR IGNORE INTO reading_release_test VALUES('r4','pending')").run();
-  if(Number(claim.changes)===1){
-   const record=db.prepare("UPDATE reading_release_test SET result=? WHERE release='r4'");
-   setTimeout(async()=>{
-    let synthetic;
-    try{
-     synthetic=createPublicReading({origin,enabled:true,key,dbPath:':memory:',cardCatalog,authenticate:()=> 'synthetic-release-test',fetchImpl});
-     const ids=['wands-knight','swords-02','pentacles-03'];
-     const run=async(body)=>{
-      const req={method:'POST',url:'/api/reading',headers:{origin,'content-type':'application/json'},async *[Symbol.asyncIterator](){yield Buffer.from(JSON.stringify(body));}};
-      let code,data;
-      await synthetic(req,{writeHead(n){code=n;},end(raw){data=JSON.parse(raw);}});
-      return {code,data};
-     };
-     const input={question:'Как могут развиваться отношения двух вымышленных персонажей и что им стоит сделать?',period:{band:'long',label:'Полгода'},cardNotes:true,cards:ids.map((id,i)=>({id,reversed:false,position:['Суть ситуации','Что может помешать','Возможное направление'][i]}))};
-     if((await run(input)).code!==403)throw Error('consent');
-     if((await run({action:'consent',version:1,allowed:true})).code!==200)throw Error('consent');
-     const {code,data}=await run(input);
-     const valid=code===200&&data?.source==='deepseek'&&Array.isArray(data.cardNotes)&&data.cardNotes.length===3&&typeof data.reading==='string'&&/полгода|полугоди|шесть\s+месяцев|шести\s+месяцев|6\s+месяцев/iu.test(data.reading);
-     record.run(valid?'passed':code===200?'format-or-horizon':'provider-error');
-    }catch{try{record.run('failed');}catch{}}
-    finally{try{synthetic?.close();}catch{}}
-   },2000).unref();
-  }
- }
+
  let active=0;
  const handle=async(req,res)=>{
   const url=new URL(req.url,origin);if(url.pathname!=='/api/reading')return false;
-  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Reading-Build':'r4'});res.end(JSON.stringify(body));return true;};
+  const reply=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Reading-Build':'r5'});res.end(JSON.stringify(body));return true;};
   if(publicStatus&&req.method==='GET'&&url.searchParams.get('status')==='release'){
-   const report=db.prepare("SELECT result FROM reading_release_test WHERE release='r4'").get();
-   return reply(200,{build:'r4',dailyQuota:quotaEnabled,selfTest:report?.result||'unavailable'});
+   return reply(200,{build:'r5',dailyQuota:quotaEnabled,selfTest:'not-run'});
   }
   if(!['GET','POST'].includes(req.method))return reply(405,{error:'method'});
   const o=req.headers.origin;
@@ -165,8 +147,12 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
   active++;
   try{
    const format=input.wantCardNotes===true;
-   const system=format?method+'\nВерни JSON-объект с полями reading (главный ответ, обычный текст) и cardNotes (массив строк: строго по одной на каждую карту в порядке входного списка). В каждом пояснении 1–2 простые фразы на вопрос человека именно с позиции этой карты: например, для «Суть ситуации» опиши, как это может выглядеть в жизни, а не как называется тема карты. Для «Что может помочь» назови действие; для «На что обратить внимание» — наблюдаемый сигнал; для «Возможного направления» — условие. Не выдумывай факты. Не пиши заголовки, названия карт или общие словарные значения в cardNotes.':method;
-   const body={model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:format?2500:1100,...(format?{response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]};
+   const followup=!!(input.priorRounds?.length||input.priorCards?.length);
+   const chainMethod=followup?'\nДля продолжения расклада это более конкретное правило заменяет обычный ориентир длины. Напиши 150–230 слов в 3–4 связанных абзацах. 1) Дай конкретный ответ на НОВЫЙ вопрос именно по текущим картам, не пересказывай его. 2) Объясни, какие значения двух или более текущих карт усиливают друг друга или противоречат друг другу, учитывая их позиции и ориентацию. 3) Сопоставь эту динамику с конкретным смыслом предыдущих карт и вопросов из priorRounds (от ранних к поздним); если доступен только firstQuestion/priorCards, сопоставь с ними. Не перечисляй карты прежних раундов и не повторяй прошлый вывод; поясни, что новое уточнение меняет, подтверждает или оставляет открытым. 4) Заверши ясным выводом, который отвечает на новый вопрос, и одним проверяемым следующим шагом или наблюдением. Если значения двусмысленны, честно сформулируй развилку и как отличить варианты в жизни. Не приписывай другому человеку фактические чувства или намерения. Ничего не выдумывай. Избегай общих пожеланий и туманных формулировок.':'';
+   const noteDepth=followup?' В продолжении дай 3–4 содержательных предложения на каждую карту (примерно 45–75 слов), связывая её позицию и ориентацию с новым вопросом. Объясни, что эта карта конкретно означает в ситуации, как её смысл меняется по соседству с другими текущими картами или значимыми картами из предыдущего расклада, и какое проявление или условие можно наблюдать. Не заполняй объём повторениями общего ответа или словарными определениями.':' В каждом пояснении 1–2 простые фразы.';
+
+   const system=format?method+chainMethod+'\nВерни JSON-объект с полями reading (главный ответ, обычный текст) и cardNotes (массив строк: строго по одной на каждую карту в порядке входного списка). Отвечай на вопрос человека именно с позиции каждой карты: например, для «Суть ситуации» опиши, как это может выглядеть в жизни, а не как называется тема карты. Для «Что может помочь» назови действие; для «На что обратить внимание» — наблюдаемый сигнал; для «Возможного направления» — условие. Не выдумывай факты. Не пиши заголовки, названия карт или общие словарные значения в cardNotes.'+noteDepth:method+chainMethod;
+   const body={model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:format?(followup?3000:2500):1100,...(format?{response_format:{type:'json_object'}}:{}),messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(input)}]};
    const upstream=await fetchImpl(URL_DEEPSEEK,{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
    if(!upstream.ok)return reply(502,{error:'provider'});
    const raw=await upstream.text();if(raw.length>256000)return reply(502,{error:'provider'});
@@ -177,7 +163,7 @@ export function createPublicReading({origin,authenticate,cardCatalog,key,dbPath,
    const parsed=JSON.parse(value);
    const reading=symbolName(parsed?.reading,4200);
    if(!reading||reading.length<80)return reply(502,{error:'provider'});
-   const notes=Array.isArray(parsed.cardNotes)&&parsed.cardNotes.length===input.cards.length?parsed.cardNotes.map(n=>symbolName(n,420)):null;
+   const notes=Array.isArray(parsed.cardNotes)&&parsed.cardNotes.length===input.cards.length?parsed.cardNotes.map(n=>symbolName(n,followup?900:420)):null;
    return reply(200,{reading:clean(reading),source:'deepseek',...(notes?.every(Boolean)?{cardNotes:notes.map(clean)}:{})});
   }catch{return reply(502,{error:'provider'});}finally{active--;}
  };

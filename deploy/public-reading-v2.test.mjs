@@ -59,3 +59,53 @@ test('live mode does not enforce pilot daily caps, while consent still gates eve
   assert.equal(calls,5);
  }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
 });
+
+test('the actual /api/reading handler passes the entire ordered chain only after consent and asks for depth',async()=>{
+ const origin='https://tvoyrasklad.ru',calls=[],catalog={};
+ for(let i=0;i<22;i++)catalog['major-'+String(i).padStart(2,'0')]='Синтетическая карта '+i;
+ const ids=Object.keys(catalog).slice(0,30);
+ const notes=Array.from({length:3},()=> 'Смысл конкретной карты в позиции связан с вопросом, а не с общим определением. '.repeat(7));
+ const answer='Новый ответ связывает новые карты с предыдущими раундами и показывает, что важно проверить. '.repeat(8);
+ const credentials='test-only-not-credential';
+ const route=createPublicReading({origin,enabled:true,key:credentials,dbPath:':memory:',cardCatalog:catalog,authenticate:token=>token==='mock-session'?'mock-account':null,
+  fetchImpl:async(url,opt)=>{calls.push(JSON.parse(opt.body));return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({reading:answer,cardNotes:notes})}}]});}});
+ const server=createServer((req,res)=>route(req,res).then(ok=>{if(!ok)res.writeHead(404).end()}));server.listen(0,'127.0.0.1');await once(server,'listening');
+ const url='http://127.0.0.1:'+server.address().port+'/api/reading';
+ const headers={'Content-Type':'application/json',Origin:origin,Cookie:'__Host-tr_session=mock-session'};
+ const cards=(off,n=3)=>ids.slice(off,off+n).map((id,i)=>({id,reversed:i===1,position:['Суть ситуации','Что может помочь','Возможное направление'][i%3]}));
+ const priorRounds=[{question:'Первый вопрос о перспективах',cards:cards(0,5)},{question:'Первое уточнение о встрече',cards:cards(5)},{question:'Второе уточнение о разговоре',cards:cards(8)}];
+ const data={question:'Как лучше обсуждать планы на ближайшие три месяца?',period:{band:'long',label:'Три месяца'},cardNotes:true,cards:cards(11),priorRounds,firstQuestion:priorRounds[0].question,priorCards:priorRounds[0].cards,context:{referenceDate:'2026-12-19',birthDate:'1979-01-03',city:'Private'}};
+ const post=(body,h=headers)=>fetch(url,{method:'POST',headers:h,body:JSON.stringify(body)});
+ try{
+  assert.equal((await post(data,{...headers,Cookie:''})).status,401);
+  assert.equal((await post(data)).status,403);
+  assert.equal(calls.length,0);
+  assert.equal((await post({action:'consent',version:1,allowed:true})).status,200);
+  assert.deepEqual(await (await fetch(url,{headers})).json(),{enabled:true,consent:true});
+  assert.equal((await post({...data,priorRounds:Array(8).fill(priorRounds[0])})).status,400);
+  assert.equal((await post({...data,priorRounds:[priorRounds[0],{question:'bad',cards:cards(0,4)}]})).status,400);
+  assert.equal(calls.length,0);
+  const result=await post(data);assert.equal(result.status,200);assert.deepEqual((await result.json()).cardNotes,notes.map(n=>n.trim()));
+  const request=calls[0],payload=JSON.parse(request.messages[1].content);assert.equal(payload.priorRounds.length,3);
+  assert.deepEqual(payload.priorRounds.map(r=>r.question),priorRounds.map(r=>r.question));
+  assert.equal(payload.priorRounds[1].cards[1].orientation,'перевёрнутая');
+  assert.equal(payload.priorRounds[1].cards[1].position,'Что может помочь');
+  assert.equal(payload.firstQuestion,undefined);
+  assert.equal(payload.period.label,'Три месяца');
+  assert.deepEqual(payload.context,{referenceDate:'2026-12-19'});
+  assert.match(request.messages[0].content,/150–230 слов/);
+  assert.match(request.messages[0].content,/3–4 содержательных предложения/);
+  assert.match(request.messages[0].content,/усиливают друг друга или противоречат/);
+  assert.match(request.messages[0].content,/ясным выводом/);
+  assert.equal(request.max_tokens,3000);
+  const legacy={...data};delete legacy.priorRounds;
+  assert.equal((await post(legacy)).status,200);
+  assert.match(calls[1].messages[0].content,/3–4 содержательных предложения/);
+  const plain={...data};for(const k of ['priorRounds','priorCards','firstQuestion'])delete plain[k];
+  assert.equal((await post(plain)).status,200);
+  assert.doesNotMatch(calls[2].messages[0].content,/3–4 содержательных предложения/);
+  assert.equal(calls[2].max_tokens,2500);
+  assert.equal((await post({action:'consent',version:1,allowed:false})).status,200);
+  assert.equal((await post(data)).status,403);assert.equal(calls.length,3);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));route.close();}
+});
