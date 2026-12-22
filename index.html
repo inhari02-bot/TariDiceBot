@@ -723,6 +723,12 @@ body:has(#app.draw-active:not(.reading-active))>.legal-footer{position:relative!
 @media(max-width:600px){#app .account-dialog,#app .account-dialog[data-account-state="authenticated"]{width:min(calc(100% - 28px),450px);max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:25px 20px 24px;border-radius:18px}#app .account-dialog .profile-close{top:9px;right:9px}#app .account-dialog .profile-heading h2{font-size:clamp(25px,7vw,32px)}#app .account-login{min-height:51px}}
 @media(max-height:620px){#app .account-dialog{padding-top:20px;padding-bottom:20px}#app .account-dialog .account-shield{width:43px;height:43px;margin-top:8px}#app .account-dialog .profile-auth{margin-top:15px}}
 </style>
+<style>
+/* Approved high-density mobile home artwork; preserve existing layout and other screens. */
+@media (max-width:650px){
+ #app:not(.spread-open,.compat-open,.natal-open,.year-open,.draw-active){--mobile-art:url('assets/home/mobile-home-2x.webp?v=2')}
+}
+</style>
 </head>
 <body>
 <main id="app">
