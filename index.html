@@ -336,7 +336,9 @@
 
 #app .profile-trigger{position:absolute;top:2.4%;right:3.7%;z-index:6;display:grid;place-items:center;width:clamp(32px,4.9cqw,47px);height:clamp(32px,4.9cqw,47px);border:1px solid #d8ac6b;border-radius:50%;background:#1a1029aa;color:#f5d18c;box-shadow:0 0 12px #e8ad6440;cursor:pointer;padding:6px}
 #app .profile-trigger svg{width:100%;height:100%}
-#app .profile-trigger .profile-initial{font:600 clamp(19px,3cqw,29px)/1 Georgia,serif}
+#app .profile-trigger .profile-initial{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(19px,3cqw,29px)/1 Georgia,serif;text-align:center;pointer-events:none}
+/* SVGElement.hidden does not reliably reflect the hidden attribute in Safari. */
+#app .profile-trigger .profile-initial:not([hidden]) + svg{display:none!important}
 #app .profile-trigger [hidden]{display:none!important}
 #app.spread-open .profile-trigger,#app.compat-open .profile-trigger{display:none}
 #app .profile-dialog{position:fixed;inset:0;margin:auto;width:min(92vw,480px);max-height:90dvh;overflow:auto;padding:26px 23px;border:1px solid #d5ad6e;border-radius:18px;background:radial-gradient(ellipse at 50% 0,#352047,#151025 65%);color:#f5d28f;box-shadow:0 0 38px #d9a85b40;text-align:left;font-family:Georgia,serif;box-sizing:border-box}
@@ -730,7 +732,7 @@ body:has(#app.draw-active:not(.reading-active))>.legal-footer{position:relative!
     <h1>Твой расклад</h1>
     <p>Пространство символов и возможностей</p>
   </header>
-<button class="profile-trigger" type="button" aria-label="Открыть личный профиль"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="16" cy="10" r="5"/><path d="M5 27c0-6 4.9-10 11-10s11 4 11 10"/></svg><span class="profile-initial" hidden></span></button>
+<button class="profile-trigger" type="button" aria-label="Открыть личный профиль"><span class="profile-initial" hidden></span><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="16" cy="10" r="5"/><path d="M5 27c0-6 4.9-10 11-10s11 4 11 10"/></svg></button>
 <dialog class="profile-reminder" aria-labelledby="profile-reminder-title"><button type="button" class="profile-reminder-close" aria-label="Закрыть">×</button><div class="profile-reminder-star" aria-hidden="true">✦</div><h2 id="profile-reminder-title">Не вводите данные дважды</h2><p>Сохраните данные рождения в личном профиле, и они будут автоматически заполняться во всех наших сервисах.</p><button type="button" class="spread-submit profile-reminder-save">Сохранить данные</button><button type="button" class="profile-reminder-later">Не сейчас</button><small>Ваши данные сохраняются в этом браузере.</small></dialog>
 <dialog class="profile-dialog account-dialog" aria-labelledby="profile-title" data-account-state="checking" data-profile-view="main">
 <button class="profile-close" type="button" aria-label="Закрыть профиль">×</button>
