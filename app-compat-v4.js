@@ -24,7 +24,7 @@ const catalog=[
 ['meeting','Предстоящая встреча','relationship',/встреч|свидан|увидим|увиж|встретим/,['Атмосфера начала','Что может сблизить','Что может осложнить встречу','Как лучше вести себя','Возможное завершение']],
 ['silence','Между строк','relationship',/молчит|не пиш|игнор|пропал|не отвеч|перестал.*общ/,['Что известно сейчас','Возможная причина дистанции','Что вы можете упускать','Что стоит прояснить','Ваши границы','Возможное развитие','Следующий шаг']],
 ['reunion','Мост из прошлого','relationship',/бывш|верн[её]тся|возвращ|примир|сошлись/,['Что осталось от прошлой связи','Что изменилось','Что мешает сближению','Что может помочь','Возможность нового контакта','Риск повторения','Ваш следующий шаг']],
-['newlove','Новая глава','relationship',/нов[ыо].{0,10}отношен|познаком|встреч[уеи].{0,35}(?:парн|мужчин|девушк|партн)|встретить.*любов|будущ.*партн/,['Готовность к близости','Что привлекает вас','Где открыться новому','Что мешает знакомству','На что смотреть в поведении','Возможное развитие','Совет']],
+['newlove','Новая глава','relationship',/нов[ыо].{0,10}отношен|познаком|встреч[уеи].{0,35}(?:парн|мужчин|девушк|партн)|встретить.*любов|(?:когда|где|как).{0,18}(?:встреч|познаком|найд).{0,30}(?:любов|парн|мужчин|партнер|девуш|человек)|будущ.*партн/,['Готовность к близости','Что привлекает вас','Где открыться новому','Что мешает знакомству','На что смотреть в поведении','Возможное развитие','Совет']],
 ['breakup','После точки','relationship',/расстав|развод|разрыв|отпустить|разошл/,['Что происходит сейчас','Что держит связь','Что истощает','Что стоит принять','Внутренняя опора','Новый этап','Первый шаг']],
 ['feelings','Между нами','relationship',/чувств|думает|относится|намерен|любит|скуча|отношен|партнер|парень|девуш|мужчина|супруг/,['Ваша позиция','Возможная позиция партнёра','Ваши ожидания','Что стоит прояснить','Что связывает вас','Возможное развитие','Ваш следующий шаг']],
 ['business','Пульс бизнеса','work',/бизнес|свое дело|предприним|стартап|проект|клиент/,['Состояние дела','Потенциал идеи','Что помогает','Что тормозит','Ресурсы','Что не учтено','Возможности роста','Риск и проверка','Следующий шаг']],
@@ -363,6 +363,63 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
   const suit=c=>c.id.split('-')[0];
   const suitThemes={cups:'чувства и эмоциональная близость',wands:'инициатива и развитие',swords:'ясность, мысли и решения',pentacles:'реальные ресурсы и устойчивость',major:'значимые внутренние перемены'};
   const appendParagraphs=(parent,content)=>{for(const t of content.filter(Boolean))parent.append(node('p','',t));};
+  // Render only text nodes; a provider can never inject markup or clickable links.
+  function readingPlain(value){
+    if(typeof value!=='string')return '';
+    return value.replace(/\[([^\]\n]+)\]\([^\n)]*\)/gu,'$1')
+      .replace(/^[\t ]{0,3}(?:#{1,6}\s+|>\s*|[-*+]\s+|\d{1,2}[.)]\s+|\x60{3}[^\n]*$)/gmu,'')
+      .replace(/<\/?[a-z][^<>\n]*>/giu,'')
+      .replace(/[*_~\x60]/gu,'').trim();
+  }
+  function readingParagraphs(value){
+    const t=readingPlain(value);
+    if(!t)return [];
+    const result=[];
+    const segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ru',{granularity:'sentence'}):null;
+    const blocks=t.split(/\r?\n+/u).map(v=>v.trim()).filter(Boolean);
+    for(const block of blocks){
+      if(block.length<=410){result.push(block);continue;}
+      const sentences=segmenter?Array.from(segmenter.segment(block),x=>x.segment.trim()).filter(Boolean):
+        block.split(/(?<=[.!?…])\s+(?=[А-ЯЁA-Z«])/u);
+      let chunk='';
+      const flush=()=>{if(chunk){result.push(chunk);chunk='';}};
+      for(const sentence of sentences){
+        if(sentence.length>460){
+          flush();
+          for(const word of sentence.split(/\s+/u)){
+            if(chunk&&chunk.length+word.length>410)flush();
+            chunk+=(chunk?' ':'')+word;
+          }
+          continue;
+        }
+        if(chunk&&chunk.length+sentence.length>410)flush();
+        chunk+=(chunk?' ':'')+sentence;
+      }
+      flush();
+    }
+    return result;
+  }
+  function appendReadingContent(parent,result){
+    const source=Array.isArray(result.sections)?result.sections.slice(0,7):[];
+    const sections=source.flatMap(s=>{
+      if(!s||typeof s.heading!=='string'||!Array.isArray(s.paragraphs))return [];
+      const heading=readingPlain(s.heading).replace(/\s+/gu,' ').slice(0,100);
+      const paragraphs=s.paragraphs.slice(0,4).flatMap(readingParagraphs);
+      return heading&&paragraphs.length?[{heading,paragraphs}]:[];
+    });
+    if(sections.length){
+      for(const s of sections){
+        const el=node('section','thread-ai-section');
+        el.append(node('h4','thread-ai-heading',s.heading));
+        appendParagraphs(el,s.paragraphs);
+        parent.append(el);
+      }
+    }else{
+      const el=node('div','thread-ai-section thread-ai-legacy');
+      appendParagraphs(el,readingParagraphs(result.reading));
+      parent.append(el);
+    }
+  }
   function block(title,cls=''){const e=node('section','thread-block '+cls);e.append(node('h3','thread-heading',title));return e}
   function resetThread(){thread=[];threadActions=null;panel.hidden=true;panel.replaceChildren();if(followDialog.open)followDialog.close();app.classList.remove('inline-read')}
   const followDialog=node('dialog','thread-dialog');followDialog.setAttribute('aria-labelledby','thread-dialog-title');
@@ -637,7 +694,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         if(result.source!=='deepseek'||typeof result.reading!=='string'||!result.reading.trim())throw Error('Unavailable');
         const section=node('div','thread-ai-result');
         section.append(node('p','thread-eyebrow','Трактовка'));
-        appendParagraphs(section,result.reading.split(/\n\s*\n/u).filter(Boolean));
+        appendReadingContent(section,result);
         complete=true;round.aiReady=true;controls.replaceWith(section);
         if(Array.isArray(result.cardNotes)&&result.cardNotes.length===cardNotes.length&&result.cardNotes.every(v=>typeof v==='string'&&v.trim())){
           result.cardNotes.forEach((v,i)=>{cardNotes[i].textContent=v;cardNotes[i].hidden=false;});
@@ -645,7 +702,7 @@ return {catalog,analyze,read,resolvePeriod,periodButtons,normalizedPeriod};
         }else cardNotes.forEach(p=>{p.hidden=true;});
         main.querySelectorAll(':scope > p').forEach(p=>{if(!p.classList.contains('thread-eyebrow'))p.hidden=true;});
         for(const stale of main.parentElement?.querySelectorAll(':scope > .thread-step, :scope > .thread-links')||[])stale.hidden=true;
-        if(prior.length)showTarotRecommendation(round,section);
+        showTarotRecommendation(round,section);
       }catch{fallback('Трактовка сейчас недоступна. Можно повторить запрос.');}
     }
     // Always release the guard even on an early access failure.
@@ -896,20 +953,33 @@ function storyResponse(g){
   const q=String(plan?.raw||'').toLowerCase().replace(/ё/g,'е');
   if(!q||/суицид|самоубийств|убийств|диагноз|лекарств|болезн|беремен|здоров|угроз.*жизн|насили|побои|абьюз|бьет|избива/.test(q))return null;
   const self=/самореализац|предназнач|призван|талант|способност|сильн.{0,8}сторон|слаб.{0,8}сторон|понять себя|разобратьс[яь] в себе|раскрыть себя|личностн.{0,8}рост|самооцен|внутренн.{0,12}блок|почему я (?:выбираю|реагирую|боюсь)/.test(q);
-  if(self)return 'natal';
-  const nonRomantic=/коллег|началь|сотрудник|делов.{0,8}партнер|бизнес.партнер|клиент|родител|мам[ауыой]|пап[ауыой]|ребен|дет[иея]|сестр|брат|подруг|дружб/.test(q);
-  const knownPartner=/ко мне относ|относится ко мне|относится.*(?:ко мне|от меня)|хочет.*от меня|(?:он|она).{0,16}чувств|чувств.{0,16}(?:он|она)|что (?:он|она) (?:чувству|дума|хоч)|чувств.{0,12}(?:ко мне|к нему|к ней)|между нами|наш[иеа].{0,6}отношен|с ним|с ней|написать ему|написать ей|его намерен|ее намерен|мой партнер|моя партнерша|мужчин|девуш|парен|супруг|бывш|свидан|совместим|отношен.{0,12}с (?:ним|ней|мужем|женой)|(?:он|она) меня|любит ли|тянет ли/.test(q);
-  const unknownPartner=/встретить.*любов|будущ.{0,8}партнер|когда.*познаком|нов[ыо].{0,10}отношен/.test(q);
+  const moneyPattern=/денежн.{0,12}(?:сценари|блок|потенциал|привыч|установк)|финансов.{0,12}(?:сценари|блок|потенциал|привыч|установк)|что мешает.{0,25}(?:зарабат|доход|деньг)|почему.{0,30}(?:не получается зарабатыват|не растет доход|не хватает денег)|в чем.{0,12}денежн.{0,12}потенциал/.test(q);
+  const explicit2027=/2027/.test(q)&&/план|прогноз|перспектив|ждет|ожида|будет|развива|измен|цели|двигат|готовит/.test(q);
+  if(explicit2027&&!/20(?:[01][0-9]|2[0-68-9]|[3-9][0-9])/.test(q))return 'year';
+  if(self||moneyPattern)return 'natal';
+  const nonRomantic=/коллег|началь|сотрудник|делов.{0,8}партнер|бизнес.партнер|клиент|родител|мам[ауыой]|пап[ауыой]|ребен|дет[иея]|сестр|брат|подруг|дружб|с самим собой|с самой собой|с собой/.test(q);
+  const knownPartner=/ко мне относ|относится ко мне|относится.*(?:ко мне|от меня)|хочет.*от меня|от меня.{0,8}хоч|чего (?:он|она) хочет|(?:он|она).{0,16}чувств|чувств.{0,16}(?:он|она)|что (?:он|она) (?:чувству|дума|хоч)|чувств.{0,12}(?:ко мне|к нему|к ней)|между нами|наш[иеа].{0,6}отношен|с ним|с ней|написать ему|написать ей|его намерен|ее намерен|мо(?:й|я|его|ей|ему|им|ем|ю)\s+(?:партнер|парн|муж|девуш|жен)|у нас|мужчин|девуш|парен|супруг|бывш|свидан|совместим|отношен.{0,8}с (?:ним|ней|мужем|женой|[а-я]{3,})|(?:он|она) меня|любит ли|тянет ли/.test(q);
+  const unknownPartner=/встретить.*любов|(?:когда|где|как).{0,18}(?:встреч|познаком|найд).{0,30}(?:любов|парн|мужчин|партнер|девуш|человек)|будущ.{0,8}партнер|когда.*познаком|нов[ыо].{0,10}отношен/.test(q);
   if(!nonRomantic&&!unknownPartner&&knownPartner&&plan.theme==='relationship')return 'compat';
-  const otherYear=/202[89]|20[3-9][0-9]/.test(q);
+  const otherYear=/20(?:[01][0-9]|2[0-68-9]|[3-9][0-9])/.test(q);
   const yearMention=/2027|(?:следующ|ближайш|будущ|нов).{0,12}год|на год|за год|в течение года|этот год/.test(q);
   const outlook=/план|прогноз|перспектив|ждет|ожида|будет|развива|измен|цели|двигат|готовит/.test(q);
   if(!otherYear&&(yearMention||plan.period?.band==='year')&&outlook&&!nonRomantic)return 'year';
   return null;
  }
  function threadRecommendationKind(rounds){
-  if(rounds.length<2||!rounds.at(-1)?.aiReady)return null;
-  const previous=threadTopic(rounds.at(-2)?.plan),latest=threadTopic(rounds.at(-1)?.plan);
+  const last=rounds.at(-1);if(!last?.aiReady)return null;
+  const latest=threadTopic(last.plan);
+  if(rounds.length===1){
+   const q=String(last.plan?.raw||'').toLowerCase().replace(/ё/g,'е');
+   // First reading: only an explicit, immediately relevant service, not a generic nudge.
+   const concrete=/между нами|у нас|наш[иеа].{0,8}отношен|мо(?:й|я|его|ей|ему|им|ем|ю)\s+(?:партнер|парн|муж|девуш|жен)|с (?:моим|моей|нашим)\s+(?:партнер|парн|муж|девуш|жен)|отношен.{0,8}с (?:ним|ней|мужем|женой)|(?:он|она) меня|ко мне относ|относится ко мне|хочет.*от меня|чего (?:он|она) хочет|люб[иы]т ли меня/.test(q);
+   if(latest==='compat'&&concrete)return 'compat';
+   if(latest==='natal'&&/самореализац|предназнач|призван|талант|понять себя|раскрыть себя|личностн.{0,8}рост|денежн.{0,12}(?:сценари|блок|потенциал|привыч|установк)|финансов.{0,12}(?:сценари|блок|потенциал|привыч|установк)|что мешает.{0,25}(?:зарабат|доход|деньг)|почему.{0,30}(?:не получается зарабатыват|не растет доход|не хватает денег)/.test(q))return 'natal';
+   if(latest==='year'&&(/2027/.test(q)||(new Date().getFullYear()===2026&&/(?:следующ|нов).{0,12}год/.test(q))))return 'year';
+   return null;
+  }
+  const previous=threadTopic(rounds.at(-2)?.plan);
   return latest&&latest===previous?latest:null;
  }
  const threadRecommendations={
@@ -922,7 +992,7 @@ function storyResponse(g){
   const url=new URL(origin);url.pathname=path;url.search='';url.hash='';url.searchParams.set('service',kind);return url.href;
  }
  function showTarotRecommendation(round,section){
-  // One understated recommendation, only after an actual successful follow-up.
+  // One understated recommendation, after a successful reading with an explicit existing pair, or sustained theme.
   if(panel.hidden||thread.at(-1)!==round||!section.isConnected||panel.querySelector('.thread-inline-recommendation'))return;
   const kind=threadRecommendationKind(thread);if(!kind)return;
   const offer=threadRecommendations[kind],line=node('p','thread-inline-recommendation'),link=node('a','',offer.label);

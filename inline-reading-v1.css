@@ -793,3 +793,21 @@
   #app .guided-reading[data-screen="0"] .guided-choice:nth-child(5) { --category-engraving: url('assets/category-icons/choice.webp'); }
   #app .guided-reading[data-screen="0"] .guided-choice:nth-child(6) { --category-engraving: url('assets/category-icons/other.webp'); }
 }
+
+/* Expanded reading: brief visual stops without hiding the connected story. */
+#app .inline-thread .thread-ai-result .thread-ai-section{
+  min-width:0;margin:0;padding:17px 0 0;
+  overflow-wrap:anywhere;
+}
+#app .inline-thread .thread-ai-result .thread-ai-section + .thread-ai-section{
+  margin-top:17px;border-top:1px solid #d6ad7045;
+}
+#app .inline-thread .thread-ai-result .thread-ai-heading{
+  margin:0 0 8px;color:#ffe1a5;
+  font:500 clamp(20px,5.15vw,26px)/1.24 Georgia,serif;
+}
+#app .inline-thread .thread-ai-result .thread-ai-section p{
+  margin:0 0 12px;
+}
+#app .inline-thread .thread-ai-result .thread-ai-section p:last-child{margin-bottom:0}
+#app .inline-thread .thread-ai-result .thread-ai-legacy{padding-top:7px}
